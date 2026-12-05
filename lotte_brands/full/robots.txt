@@ -1,0 +1,37 @@
+User-agent: *
+
+Allow: /
+Allow: /main
+Allow: /store
+Allow: /contents
+Allow: /membership
+Allow: /cscenter
+Allow: /serviceInformation
+Allow: /service
+Allow: /esgSystem
+Allow: /csr
+Allow: /compliance
+Allow: /etc
+Allow: /growth
+Allow: /search
+Allow: /pr
+Allow: /gallery
+Allow: /shopnow
+
+Disallow: /*/cscenter/consult/nonMemberWrite
+Disallow: /*/membership/myPosition
+Disallow: /*/resources-lddi/
+Disallow: /*/resources/
+Disallow: /*.gif$
+Disallow: /*.jpg$
+Disallow: /*.png$
+Disallow: /*.css$
+Disallow: /*.js$
+Disallow: /*/search/result
+Disallow: /*/ptnbz/
+Disallow: /*/shpgnews/
+Disallow: /*/thku/
+Disallow: /*/cpn/
+
+# Sitemap
+Sitemap: https://www.lotteshopping.com/sitemap.xml

@@ -1,0 +1,37 @@
+{
+ "ok": true,
+ "code": "0343",
+ "time": "2026-12-05 14:12",
+ "results": [
+  {
+   "check": "사이트맵 지점 목록",
+   "ok": true,
+   "detail": "57개 (기준 57, 최소 50)",
+   "fix": "SEL sitemap_anchor/sitemap_end 와 parse_sitemap 의 링크 정규식 확인 (api.md §1)"
+  },
+  {
+   "check": "하위 건물 탭",
+   "ok": true,
+   "detail": "0002 탭 [('0002', '백화점'), ('0348', '에비뉴엘'), ('0409', '월드몰'), ('0375', '캐슬플라자')] (하위 3개, 최소 3)",
+   "fix": "SEL branch_tab='button[data-cstrcd][onclick^=goBranchInfo]' 확인. 틀리면 에비뉴엘·월드몰 등이 조용히 빠짐 (api.md §4)"
+  },
+  {
+   "check": "층 목록",
+   "ok": true,
+   "detail": "4개 층 ['4F', '3F', '2F', 'P'] (기준 4)",
+   "fix": "SEL floor_item='.floor-item[data-cstrtowncd]' 와 data-cstrtowncd/data-flrcd 속성 확인 (api.md §2)"
+  },
+  {
+   "check": "층 상세 파싱(원문 대조)",
+   "ok": true,
+   "detail": "3개 층에서 92건, 원문 신호와 일치",
+   "fix": ""
+  },
+  {
+   "check": "기준 지점 매장 수",
+   "ok": true,
+   "detail": "92건 (2026-12-05 관측 92, 허용 46~166)",
+   "fix": "매장 증감이 아니라면 파싱 누락. 층 하나를 --verbose 로 보고 원문과 대조"
+  }
+ ]
+}
