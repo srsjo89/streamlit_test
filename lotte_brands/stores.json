@@ -1,0 +1,350 @@
+[
+ {
+  "cstrCd": "0002",
+  "name": "잠실점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0001",
+  "name": "본점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0013",
+  "name": "강남점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0028",
+  "name": "건대스타시티점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0006",
+  "name": "관악점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0340",
+  "name": "김포공항점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0022",
+  "name": "노원점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0026",
+  "name": "미아점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0010",
+  "name": "영등포점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0004",
+  "name": "청량리점",
+  "type": "백화점",
+  "subtype": "서울지역"
+ },
+ {
+  "cstrCd": "0344",
+  "name": "인천점",
+  "type": "백화점",
+  "subtype": "경기·인천지역"
+ },
+ {
+  "cstrCd": "0399",
+  "name": "동탄점",
+  "type": "백화점",
+  "subtype": "경기·인천지역"
+ },
+ {
+  "cstrCd": "0335",
+  "name": "구리점",
+  "type": "백화점",
+  "subtype": "경기·인천지역"
+ },
+ {
+  "cstrCd": "0349",
+  "name": "수원",
+  "type": "백화점",
+  "subtype": "경기·인천지역"
+ },
+ {
+  "cstrCd": "0336",
+  "name": "안산점",
+  "type": "백화점",
+  "subtype": "경기·인천지역"
+ },
+ {
+  "cstrCd": "0011",
+  "name": "일산점",
+  "type": "백화점",
+  "subtype": "경기·인천지역"
+ },
+ {
+  "cstrCd": "0334",
+  "name": "중동점",
+  "type": "백화점",
+  "subtype": "경기·인천지역"
+ },
+ {
+  "cstrCd": "0341",
+  "name": "평촌점",
+  "type": "백화점",
+  "subtype": "경기·인천지역"
+ },
+ {
+  "cstrCd": "0005",
+  "name": "부산본점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0333",
+  "name": "광복점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0007",
+  "name": "광주점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0023",
+  "name": "대구점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0012",
+  "name": "대전점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0016",
+  "name": "동래점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0024",
+  "name": "상인점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0027",
+  "name": "센텀시티점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0015",
+  "name": "울산점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0025",
+  "name": "전주점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0017",
+  "name": "창원점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0014",
+  "name": "포항점",
+  "type": "백화점",
+  "subtype": "지방지역"
+ },
+ {
+  "cstrCd": "0406",
+  "name": "의왕점",
+  "type": "아울렛",
+  "subtype": "프리미엄 아울렛"
+ },
+ {
+  "cstrCd": "0352",
+  "name": "동부산점",
+  "type": "아울렛",
+  "subtype": "프리미엄 아울렛"
+ },
+ {
+  "cstrCd": "0362",
+  "name": "기흥점",
+  "type": "아울렛",
+  "subtype": "프리미엄 아울렛"
+ },
+ {
+  "cstrCd": "0331",
+  "name": "김해점",
+  "type": "아울렛",
+  "subtype": "프리미엄 아울렛"
+ },
+ {
+  "cstrCd": "0346",
+  "name": "이천점",
+  "type": "아울렛",
+  "subtype": "프리미엄 아울렛"
+ },
+ {
+  "cstrCd": "0339",
+  "name": "파주점",
+  "type": "아울렛",
+  "subtype": "프리미엄 아울렛"
+ },
+ {
+  "cstrCd": "0360",
+  "name": "고양점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0347",
+  "name": "고양터미널점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0332",
+  "name": "광주수완점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0021",
+  "name": "광주월드컵점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0351",
+  "name": "구리점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0359",
+  "name": "남악점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0337",
+  "name": "대구율하점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0345",
+  "name": "부여점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0343",
+  "name": "서울역점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0338",
+  "name": "이시아폴리스점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0342",
+  "name": "청주점",
+  "type": "아울렛",
+  "subtype": "아울렛"
+ },
+ {
+  "cstrCd": "0355",
+  "name": "광교점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0350",
+  "name": "광명점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0361",
+  "name": "군산점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0402",
+  "name": "김포공항점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0405",
+  "name": "수지점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0407",
+  "name": "여수점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0401",
+  "name": "은평점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0358",
+  "name": "진주점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0411",
+  "name": "청량리점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0403",
+  "name": "피트인 산본점",
+  "type": "쇼핑몰",
+  "subtype": null
+ },
+ {
+  "cstrCd": "0349",
+  "name": "수원",
+  "type": "타임빌라스",
+  "subtype": null
+ }
+]
