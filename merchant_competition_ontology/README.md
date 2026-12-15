@@ -56,3 +56,24 @@ python -m scripts.export_ontology_model --out output
   - `raw_area_category_customers`
   - `raw_merchant_pair_customer_overlap`
 - 임계값은 모두 `src/config.py`에 있습니다.
+
+## 상황판 (dashboard/)
+
+합성 데이터로 만든 운영 상황판 프로토타입입니다. 네 화면이 브라우저 메모리의 상태 하나를 함께 씁니다.
+
+- **데이터 흐름 상황판:** 원천 데이터 → 중간 지표 → 객체·링크 → 규칙이 매월 이어지는 모습을 재생합니다. 국면 보드에서 상권×업종을 고르면 계보를 추적합니다.
+- **온톨로지 탐색기:** 객체 중심의 관계 그래프와 상권 네트워크 지도를 보여줍니다.
+- **AI 에이전트:** 규칙 기반 시뮬레이션입니다. 쓰기 액션은 사람이 승인해야 반영됩니다.
+- **스키마·아키텍처:** 객체·링크·액션 정의와 판정 트리를 정리했습니다.
+
+1. 상황판 데이터를 다시 만듭니다. 합성 데이터 생성부터 수행합니다.
+
+```bash
+python -m scripts.export_dashboard_data
+```
+
+2. 로컬 서버로 엽니다. 그다음 브라우저에서 http://localhost:8000 을 엽니다.
+
+```bash
+python -m http.server 8000 --directory dashboard
+```

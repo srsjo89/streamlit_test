@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가맹점 경쟁 온톨로지 상황판</title>
+<meta name="claude:search" content="카드 가맹점 경쟁·집적 온톨로지의 운영 상황판 프로토타입입니다. 합성 원천 데이터가 중간 지표와 온톨로지 객체·링크, 경보 규칙으로 이어지는 흐름을 월별로 재생해 보고, 상권×업종 국면 보드와 계보를 추적합니다. 가맹점·상권·업종 관계를 네트워크 그래프로 탐색하고, 규칙 기반 에이전트에 질문하며 쓰기 액션을 사람이 승인합니다. 데이터 리니지 대시보드, 지식 그래프 탐색기와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--side:#0F172A;--side2:#1E293B;--sideink:#e2e8f0;--sidemute:#94a3b8;
+--bg:light-dark(#ffffff,#0b1220);--panel:light-dark(#f8fafc,#111a2e);--line:light-dark(#e2e8f0,#22304a);--ink:light-dark(#0f172a,#e2e8f0);--mute:light-dark(#64748b,#94a3b8);
+--emerald:#059669;--amber:#d97706;--rose:#e11d48;--violet:#7c3aed;--sky:#0284c7;--slate:#94a3b8;--none:light-dark(#eef2f7,#1a2540);
+--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.mono,code{font-family:var(--mono);font-size:.92em}
+code{overflow-wrap:anywhere}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%}
+aside{background:var(--side);color:var(--sideink);display:flex;flex-direction:column;padding:16px 12px;gap:14px;overflow:auto}
+aside h1{font-size:17px;line-height:1.25;margin:4px 6px 0;font-weight:700}
+aside .sub{color:var(--sidemute);font-size:13px;margin:0 6px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:8px;color:var(--sideink);text-decoration:none;min-height:44px;font-weight:500}
+nav a:hover{background:var(--side2)}
+nav a[aria-current=page]{background:#334155}
+nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
+.badge{margin-left:auto;background:var(--violet);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;font-family:var(--mono)}
+.badge:empty{display:none}
+.clock{margin-top:auto;background:var(--side2);border-radius:10px;padding:12px;display:grid;gap:10px}
+.clock .now{display:flex;align-items:baseline;gap:8px}
+.clock .now b{font:600 24px var(--mono)}
+.live{font-size:12px;color:#a7f3d0;display:flex;align-items:center;gap:6px}
+.live i{width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block}
+.playing .live i{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.clock .row{display:flex;gap:8px;align-items:center}
+.clock button,.clock select{background:#334155;border:0;border-radius:8px;min-height:40px;padding:0 12px;color:#fff}
+.clock input[type=range]{width:100%;accent-color:#a78bfa}
+.clock .note{font-size:12px;color:var(--sidemute)}
+main{overflow:auto;height:100%}
+.view{display:none;padding:18px clamp(16px,2.2vw,28px) 28px;max-width:1500px}
+.view.on{display:block}
+.vh{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;margin-bottom:14px}
+.vh h2{font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0}
+.vh p{margin:0;color:var(--mute);font-size:14px;flex:1 1 320px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.kpi span{display:block;color:var(--mute);font-size:13px}
+.kpi b{font:600 26px/1.15 var(--mono)}
+.kpi small{color:var(--mute);font-size:12px;margin-left:6px}
+.kpi.hot b{color:var(--rose)}.kpi.pend b{color:var(--violet)}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:14px}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3 .mute{font-weight:400}
+.mute{color:var(--mute);font-size:13px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media(max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
+/* flow */
+.flowwrap{overflow-x:auto;position:relative}
+.flow{position:relative;display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px 34px;min-width:820px;padding:4px 2px}
+.flow .colh{font-size:13px;color:var(--mute);font-weight:600;padding:0 2px 2px;border-bottom:1px solid var(--line)}
+.fcol{display:flex;flex-direction:column;gap:8px}
+.fn{position:relative;z-index:1;border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--panel);text-align:left;display:grid;gap:1px;transition:border-color .2s,box-shadow .2s}
+.fn .nm{font:500 12px var(--mono);color:var(--mute);overflow-wrap:anywhere}
+.fn .lb{font-size:13px;font-weight:600}
+.fn .ct{display:flex;align-items:baseline;gap:6px}
+.fn .ct b{font:600 17px var(--mono)}
+.fn .ct small{font:12px var(--mono);color:var(--mute)}
+.fn .ct small.up{color:var(--emerald)}.fn .ct small.dn{color:var(--rose)}
+.fn.hl{border-color:var(--violet);box-shadow:0 0 0 2px color-mix(in srgb,var(--violet) 25%,transparent)}
+.fn.pulse{animation:pulse .9s}
+@keyframes pulse{0%{background:color-mix(in srgb,var(--violet) 22%,var(--panel))}100%{background:var(--panel)}}
+.fn.rule .ct b{color:var(--rose)}
+svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+.wires path{fill:none;stroke:light-dark(#cbd5e1,#334155);stroke-width:1.4}
+.wires path.hl{stroke:var(--violet);stroke-width:2}
+.playing .wires path{stroke-dasharray:5 6;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-11}}
+.ndetail{margin-top:10px;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+/* board */
+.boardwrap{overflow-x:auto}
+table.board{border-collapse:separate;border-spacing:3px;width:100%;min-width:560px;font-size:13px}
+.board th{font-weight:500;color:var(--mute);text-align:left;padding:2px 4px;white-space:nowrap}
+.board td{padding:0}
+.board td button{width:100%;min-height:38px;border:0;border-radius:6px;background:var(--none);font-size:12px;line-height:1.15;padding:3px 4px;color:#fff;font-weight:600}
+.board td button.ins{color:var(--mute);font-weight:400}
+.board td button.sel{outline:2px solid var(--ink);outline-offset:1px}
+.board td button.flash{animation:flash 1.2s}
+@keyframes flash{0%{transform:scale(1.12);box-shadow:0 0 0 4px color-mix(in srgb,var(--violet) 40%,transparent)}100%{transform:none}}
+.board td button small{display:block;font:11px var(--mono);opacity:.9}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.pill.ghost{background:var(--none);color:var(--mute)}
+/* lineage */
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
+.step .no{width:28px;height:28px;border-radius:50%;background:var(--side2);color:#fff;display:grid;place-items:center;font:600 13px var(--mono)}
+.step h4{margin:3px 0 4px;font-size:14px}
+.step .bd{font-size:13px}
+.xbars{display:grid;gap:4px;margin-top:4px}
+.xb{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 62px;align-items:center;gap:8px;font-size:12px}
+.xb .tr{position:relative;height:12px;background:var(--panel);border-radius:3px}
+.xb .tr::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--mute)}
+.xb .fl{position:absolute;top:0;bottom:0;border-radius:3px}
+.xb .v{font-family:var(--mono);text-align:right}
+.conds{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.conds td{padding:3px 4px;border-top:1px solid var(--line)}
+.yes{color:var(--emerald);font-weight:700}.nay{color:var(--rose);font-weight:700}
+.strip{display:grid;grid-template-columns:repeat(21,minmax(0,1fr));gap:2px;margin:6px 0 2px}
+.strip i{height:14px;border-radius:2px;background:var(--none)}
+.strip i.cur{outline:2px solid var(--ink)}
+/* feed */
+.feed{max-height:330px;overflow:auto;display:grid;gap:0;font-size:13px}
+.ev{display:grid;grid-template-columns:62px 18px minmax(0,1fr);gap:6px;padding:6px 2px;border-top:1px solid var(--line);align-items:start}
+.ev .tm{font:12px var(--mono);color:var(--mute)}
+.ev .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;background:var(--slate)}
+.ev.new{animation:pulse 1s}
+.queue{display:grid;gap:8px}
+.qi{border:1px solid color-mix(in srgb,var(--violet) 45%,var(--line));border-radius:10px;padding:10px;background:color-mix(in srgb,var(--violet) 6%,var(--bg))}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:40px;padding:0 14px;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--violet);border-color:var(--violet);color:#fff}
+.btn.dan{color:var(--rose)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* explorer */
+.ex{display:grid;grid-template-columns:230px minmax(0,1fr) 320px;gap:12px;height:calc(100vh - 120px);min-height:560px}
+@media(max-width:1200px){.ex{grid-template-columns:minmax(0,1fr);height:auto}.ex .canvas{height:560px}}
+.ex .pane{border:1px solid var(--line);border-radius:12px;overflow:auto;padding:12px;background:var(--bg)}
+.pane h4{margin:10px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
+.pane h4:first-child{margin-top:0}
+.tl{display:grid;gap:2px}
+.tl button{display:flex;justify-content:space-between;gap:8px;border:0;background:none;text-align:left;padding:7px 8px;border-radius:7px;min-height:36px;font-size:13px}
+.tl button:hover,.tl button.on{background:var(--panel)}
+.tl button b{font:500 12px var(--mono);color:var(--mute)}
+.canvas{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.canvas svg{width:100%;height:100%;display:block}
+.ctool{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:none;padding:0 11px;min-height:34px;font-size:13px}
+.seg button.on{background:var(--side2);color:#fff}
+.ctool select,.ctool input{border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:36px;padding:0 8px;font-size:16px}
+.ctool label{display:inline-flex;align-items:center;gap:5px;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 9px;min-height:36px}
+.gnode{cursor:pointer;transition:transform .55s cubic-bezier(.2,.7,.2,1),opacity .4s}
+.gnode text{font-size:11px;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:3px;pointer-events:none}
+.gnode text.t2{fill:var(--mute);font-family:var(--mono);font-size:10px}
+.gedge{transition:opacity .4s}
+.gedge text{font:10px var(--mono);fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+.glegend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:4px 6px;border-radius:6px}
+.glegend i{display:inline-block;width:16px;height:3px;margin-right:4px;vertical-align:3px}
+.tip{position:absolute;pointer-events:none;background:var(--side);color:#fff;font-size:12px;padding:6px 8px;border-radius:6px;max-width:260px;z-index:3;display:none}
+.props{width:100%;border-collapse:collapse;font-size:12px}
+.props td{padding:4px 4px;border-top:1px solid var(--line);vertical-align:top}
+.props td:first-child{font-family:var(--mono);color:var(--mute);width:46%;overflow-wrap:anywhere}
+.props td:last-child{font-family:var(--mono);overflow-wrap:anywhere}
+.otitle{font-size:16px;font-weight:700;margin:2px 0}
+/* agent */
+.ag{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;height:calc(100vh - 120px);min-height:560px}
+@media(max-width:1100px){.ag{grid-template-columns:minmax(0,1fr);height:auto}}
+.chat{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:520px}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--panel)}
+.msg{max-width:min(760px,100%)}
+.msg.me{align-self:flex-end;background:var(--side2);color:#fff;border-radius:12px 12px 2px 12px;padding:9px 13px}
+.msg.bot{align-self:flex-start;display:grid;gap:8px}
+.bubble{background:var(--bg);border:1px solid var(--line);border-radius:12px 12px 12px 2px;padding:10px 13px}
+.bubble p{margin:.2em 0}
+.bubble table{border-collapse:collapse;font-size:12px;margin-top:6px;width:100%}
+.bubble td,.bubble th{padding:3px 6px;border-top:1px solid var(--line);text-align:left}
+details.stepc{background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:13px}
+details.stepc summary{cursor:pointer;padding:8px 12px;display:flex;gap:8px;align-items:center;min-height:40px}
+details.stepc summary b{font:600 12px var(--mono);color:var(--violet)}
+details.stepc .in{padding:0 12px 10px;display:grid;gap:6px}
+pre.call{margin:0;background:var(--side);color:#e2e8f0;border-radius:8px;padding:8px 10px;font:12px/1.5 var(--mono);overflow-x:auto;white-space:pre}
+.norm{display:flex;flex-wrap:wrap;gap:6px}
+.norm span{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12px}
+.norm span b{font-family:var(--mono);color:var(--violet);font-weight:600}
+.hitl{border:2px solid var(--violet);border-radius:12px;background:color-mix(in srgb,var(--violet) 7%,var(--bg));padding:12px}
+.hitl .st{font-size:12px;font-weight:700;color:var(--violet)}
+.hitl.done{border-color:var(--emerald)}.hitl.done .st{color:var(--emerald)}
+.hitl.rej{border-color:var(--mute)}.hitl.rej .st{color:var(--mute)}
+.diff{font:12px/1.6 var(--mono);margin:6px 0}
+.diff .a{color:var(--rose)}.diff .b{color:var(--emerald)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.chips button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 12px;font-size:13px;text-align:left;min-height:36px}
+.chips button:hover{border-color:var(--violet)}
+form.ask{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
+form.ask input{flex:1;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;font-size:16px;background:var(--bg)}
+/* schema */
+.sc{display:grid;gap:14px}
+.mx{overflow-x:auto}
+.mx table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}
+.mx th,.mx td{border-top:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+.mx th{color:var(--mute);font-weight:600}
+.mx td.g{color:var(--emerald)}.mx td.b{color:var(--rose)}.mx td.m{color:var(--amber)}
+.tree{display:grid;gap:6px}
+.tree div{display:grid;grid-template-columns:44px 190px minmax(0,1fr);gap:10px;align-items:start;font-size:13px;border-top:1px solid var(--line);padding-top:6px}
+@media(max-width:700px){.tree div{grid-template-columns:40px minmax(0,1fr)}.tree div p{grid-column:2}}
+.tree p{margin:0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);max-width:min(520px,92vw);padding:18px}
+dialog::backdrop{background:rgb(15 23 42/.5)}
+dialog label{display:grid;gap:4px;font-size:13px;margin:8px 0}
+dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;font-size:16px;background:var(--bg)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font-size:15px}
+#loading b{font-family:var(--mono)}
+.sample{font-size:12px;color:var(--mute)}
+@media(max-width:860px){
+ body{overflow:auto}
+ .app{grid-template-columns:minmax(0,1fr);height:auto}
+ aside{position:sticky;top:0;z-index:5;flex-direction:column;padding:10px 12px;gap:8px}
+ aside h1,aside .sub{display:none}
+ nav{flex-direction:row;overflow-x:auto}
+ nav a{flex:none;padding:8px 10px}
+ .clock{margin:0;padding:8px;grid-template-columns:minmax(0,1fr)}
+ .clock .note{display:none}
+ main{height:auto;overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="loading"><div>합성 온톨로지 데이터를 불러오는 중 <b id="lp">0 KB</b></div></div>
+<div class="app" id="app">
+<aside>
+  <h1>가맹점 경쟁·집적 온톨로지</h1>
+  <p class="sub">설계서 v1.2 · 합성 샘플 데이터</p>
+  <nav>
+    <a href="#flow" data-v="flow"><svg viewBox="0 0 24 24"><path d="M3 6h5v4H3zM16 4h5v4h-5zM16 14h5v4h-5zM8 8h4v8h4M12 6h4"/></svg>데이터 흐름 상황판</a>
+    <a href="#explorer" data-v="explorer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18.5" cy="18.5" r="2"/><path d="M6 7l4 3.5M18 7l-4 3.5M7.3 17.6l3-3.8M17 17l-3-3.3"/></svg>온톨로지 탐색기</a>
+    <a href="#agent" data-v="agent"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>온톨로지 AI 에이전트<span class="badge" id="nbPend"></span></a>
+    <a href="#schema" data-v="schema"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8M8 7h5"/></svg>스키마·아키텍처</a>
+  </nav>
+  <div class="clock" id="clock">
+    <div class="now"><b id="ckP">2026-01</b><span class="live"><i></i><span id="ckS">재생 중</span></span></div>
+    <input type="range" id="ckR" min="0" max="20" value="12" aria-label="기준월">
+    <div class="row">
+      <button id="ckPlay" aria-label="재생 또는 일시정지">일시정지</button>
+      <select id="ckSpd" aria-label="재생 속도"><option value="3200">느리게</option><option value="1900" selected>보통</option><option value="900">빠르게</option></select>
+    </div>
+    <div class="note">원천 데이터가 매월 적재되는 상황을 재생합니다. 판정은 이력 15개월이 쌓인 2026-03부터 시작됩니다.</div>
+  </div>
+</aside>
+<main id="main">
+
+<!-- 1. 데이터 흐름 상황판 -->
+<section class="view" id="v-flow">
+  <div class="vh"><h2 id="flowTitle">데이터 흐름 상황판</h2><p id="flowSub">원천 데이터 → 중간 지표 → 온톨로지 객체·링크 → 규칙·액션이 매월 어떻게 이어지는지 봅니다. 노드를 누르면 계보가 강조됩니다.</p></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card" style="margin-bottom:14px">
+    <h3>원천에서 액션까지 <span class="mute" id="flowNote"></span></h3>
+    <div class="flowwrap"><div class="flow" id="flow"></div></div>
+    <div class="ndetail" id="ndetail"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>상권 × 업종 국면 보드 <span class="mute" id="boardNote"></span></h3>
+      <div class="boardwrap"><table class="board" id="board"></table></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card">
+      <h3>계보 추적 <span class="mute" id="linTitle"></span></h3>
+      <div id="lineage"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>실시간 온톨로지 변경 로그</h3><div class="feed" id="feed"></div></div>
+    <div class="card"><h3>승인 대기 액션 <span class="mute">에이전트가 호출한 쓰기 액션은 사람이 승인해야 실행됩니다</span></h3><div class="queue" id="queue"></div></div>
+  </div>
+  <p class="sample">모든 수치는 시나리오(집적·과열·포화·성장 상권, 자기잠식 1건, 숨은 업종 관계 2건)를 심어 둔 합성 데이터입니다.</p>
+</section>
+
+<!-- 2. 탐색기 -->
+<section class="view" id="v-explorer">
+  <div class="vh"><h2>온톨로지 탐색기</h2><p>객체를 중심에 두고 링크를 따라 이웃을 펼칩니다. 다른 노드를 누르면 그 노드가 중심이 됩니다. 상권 네트워크에서는 한 상권의 가맹점 관계를 지도 위에 그립니다.</p></div>
+  <div class="ex">
+    <div class="pane" id="exLeft"></div>
+    <div class="canvas" id="canvas">
+      <div class="ctool">
+        <div class="seg" role="group" aria-label="보기"><button id="mEgo" class="on">관계 탐색</button><button id="mArea">상권 네트워크</button></div>
+        <select id="exArea" aria-label="상권" hidden></select>
+        <label id="lbC" hidden><input type="checkbox" id="tgC" checked>경쟁</label>
+        <label id="lbS" hidden><input type="checkbox" id="tgS">시너지</label>
+        <label id="lbH" hidden><input type="checkbox" id="tgH">고객 공유 (lift ≥ 3)</label>
+        <button class="btn sm" id="exBack">이전 중심</button>
+      </div>
+      <svg id="gsvg" role="img" aria-label="온톨로지 관계 그래프"></svg>
+      <div class="glegend" id="glegend"></div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="pane" id="exRight"></div>
+  </div>
+</section>
+
+<!-- 3. 에이전트 -->
+<section class="view" id="v-agent">
+  <div class="vh"><h2>온톨로지 AI 에이전트</h2><p>질문의 용어를 온톨로지 객체·링크로 정규화하고, 함수 호출로 객체를 조회한 결과로만 답합니다. 쓰기 액션은 승인 전까지 멈춥니다. LLM 대신 규칙 기반 해석기로 시뮬레이션합니다.</p></div>
+  <div class="ag">
+    <div class="chat">
+      <div class="msgs" id="msgs"></div>
+      <div class="chips" id="chips"></div>
+      <form class="ask" id="ask"><input id="q" autocomplete="off" placeholder="예: A_SAT 상권 한식은 지금 어떤 상태야?" aria-label="질문"><button class="btn pri">보내기</button></form>
+    </div>
+    <div class="pane" style="border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto">
+      <h4 style="margin-top:0">용어 사전 (정규화 규칙)</h4>
+      <div id="glossary" style="font-size:13px"></div>
+      <h4>거버넌스 정책</h4>
+      <p class="mute" style="margin:0">조회 함수는 즉시 실행합니다. 마스터·경보 상태를 바꾸는 쓰기 액션을 에이전트가 호출하면 <b>PENDING_APPROVAL</b>로 멈추고, 운영자가 승인해야 객체와 링크에 반영됩니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 스키마 -->
+<section class="view" id="v-schema">
+  <div class="vh"><h2>스키마·아키텍처</h2><p>이 앱에 구축된 온톨로지의 객체·링크·액션 정의와, 같은 질문을 LLM 단독·RAG·온톨로지+에이전트가 어떻게 다르게 처리하는지 비교합니다.</p></div>
+  <div class="sc">
+    <div class="card mx"><h3>같은 질문, 세 가지 방식</h3>
+      <table><thead><tr><th>질문 / 기준</th><th>LLM 단독</th><th>RAG (문서 검색)</th><th>온톨로지 + 에이전트</th></tr></thead><tbody>
+      <tr><td>"A_OVER 카페는 지금 과열인가?"</td><td class="b">학습 시점 지식으로 추측. 상권별 수치 없음</td><td class="m">보고서에 '과열' 표현이 있으면 인용. 기준월이 섞일 수 있음</td><td class="g">기준월 스냅샷의 국면·신뢰도·근거 조건을 그대로 반환</td></tr>
+      <tr><td>"왜 과열로 봤나?"</td><td class="b">그럴듯한 이유 생성</td><td class="m">문서 문장 요약. 계산 근거 없음</td><td class="g">판정 트레이스: 동일점포 성장 −16.6% vs 권역 +3.4%, 보조 신호 5/5</td></tr>
+      <tr><td>시점 조회 (as-of)</td><td class="b">불가</td><td class="m">문서 작성 시점에 묶임</td><td class="g">링크 유효기간(SCD2)으로 임의 시점 경쟁 구도 복원</td></tr>
+      <tr><td>규모 보정</td><td class="b">없음</td><td class="b">없음</td><td class="g">공유 고객을 비율이 아닌 기대 대비 lift로 비교</td></tr>
+      <tr><td>용어 정규화</td><td class="m">문맥 추론</td><td class="m">키워드 일치</td><td class="g">"빵집" → Category(BAKERY), "손님 겹치는" → SHARES_CUSTOMERS_WITH</td></tr>
+      <tr><td>쓰기 제어</td><td class="b">해당 없음 / 통제 불가</td><td class="b">해당 없음</td><td class="g">액션 단위 권한·승인 대기·감사 로그</td></tr>
+      </tbody></table>
+    </div>
+    <div class="grid2" style="margin:0">
+      <div class="card mx"><h3>객체 유형</h3><table id="tObj"></table></div>
+      <div class="card mx"><h3>링크 유형</h3><table id="tLink"></table></div>
+    </div>
+    <div class="grid2" style="margin:0">
+      <div class="card mx"><h3>액션</h3><table id="tAct"></table></div>
+      <div class="card"><h3>국면 판정 결정 트리 <span class="mute">위에서부터 처음 만족하는 국면 채택</span></h3><div class="tree" id="tree"></div></div>
+    </div>
+    <div class="card"><h3>아키텍처</h3>
+      <div class="steps" id="arch"></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, d = 0) => v == null || Number.isNaN(v) ? '–' : Number(v).toLocaleString('ko-KR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sgn = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : '') + fmt(v, d);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clockTime = () => new Date().toLocaleTimeString('ko-KR', {hour12: false});
+
+const RG = {
+  OVER_COMPETITION: {k: '과열경쟁', s: '과열', c: 'var(--rose)'},
+  AGGLOMERATION_SYNERGY: {k: '집적 시너지', s: '집적', c: 'var(--emerald)'},
+  EMERGING_UNDER_SUPPLIED: {k: '성장·공급부족', s: '성장', c: 'var(--sky)'},
+  SATURATED_STAGNANT: {k: '포화 정체', s: '포화', c: 'var(--amber)'},
+  TRANSITIONAL: {k: '과도기', s: '과도기', c: 'var(--slate)'},
+  INSUFFICIENT_DATA: {k: '판정 불가', s: '–', c: 'var(--none)'}
+};
+const CATC = {CAFE: '#92400e', DESSERT: '#db2777', BAKERY: '#ea580c', KOREAN: '#2563eb', CONVENIENCE: '#0d9488'};
+const TYPEC = {TradeArea: '#334155', Category: '#0d9488', Brand: '#7c3aed', Merchant: '#2563eb', MerchantPeriodSnapshot: '#64748b', AreaCategorySnapshot: '#94a3b8', Alert: '#e11d48'};
+const RULES = {
+  Flag_OverCompetition_Zone: '5.1 과열경쟁 상권 경보', Flag_OverCompetition_Precursor: '5.1 과열 전조',
+  Detect_SameBrand_Cannibalization: '5.2 동일 브랜드 자기잠식', Identify_Agglomeration_Anchor: '5.3 집적 앵커',
+  Discover_Category_Relation: '5.4 업종 관계 발견'
+};
+const pill = r => `<span class="pill${r === 'INSUFFICIENT_DATA' ? ' ghost' : ''}" style="background:${RG[r].c}">${RG[r].k}</span>`;
+
+let SNAP, D, T, PER, MER, MIDX, AREA, AIDX, CAT, CIDX, BR, BIDX, ACS, ACSK, MPS, MPSK, COMP, SYN, SHP, SHR, SHT, compBy, synBy;
+const S = {t: 12, playing: true, speed: 1900, view: 'flow', selAcs: 'A_OVER|CAFE', selNode: null,
+  master: [], alerts: [], audit: [], pending: [], notified: new Set(), seq: 1, focus: 'M:M00068', hist: [],
+  exMode: 'ego', exArea: 'A_OVER', exSel: null, prevRegime: new Map()};
+
+const rows = c => { const ks = Object.keys(c), n = c[ks[0]].length; return Array.from({length: n}, (_, i) => Object.fromEntries(ks.map(k => [k, c[k][i]]))); };
+const monthEnd = p => { const [y, m] = p.split('-').map(Number); const d = new Date(Date.UTC(y, m, 0)).getUTCDate(); return `${p}-${String(d).padStart(2, '0')}`; };
+const activeAt = (l, date) => l.from <= date && (l.to == null || l.to > date);
+const acsAt = (area, cat, t = S.t) => ACS[ACSK.get(`${area}|${cat}|${t}`)];
+const mpsAt = (m, t = S.t) => MPS[MPSK.get(`${m}|${t}`)];
+const catName = c => c?.startsWith('MID:') ? c.slice(4) + ' (롤업)' : (CAT[CIDX.get(c)]?.category_minor ?? c);
+const areaName = a => AREA[AIDX.get(a)]?.area_name ?? a;
+const shareT = t => { let best = null; for (const k of SHT) if (k <= t) best = k; return best; };
+
+async function load() {
+  const res = await fetch('data.json');
+  const rd = res.body.getReader(); let got = 0; const parts = [];
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; $('#lp').textContent = (got / 1e6).toFixed(1) + ' MB'; }
+  const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+function index() {
+  PER = D.meta.periods; T = PER.length;
+  MER = rows(D.merchants); MIDX = new Map(MER.map((m, i) => [m.merchant_id, i]));
+  AREA = rows(D.areas); AIDX = new Map(AREA.map((a, i) => [a.area_id, i]));
+  CAT = rows(D.categories); CIDX = new Map(CAT.map((c, i) => [c.category_id, i]));
+  BR = rows(D.brands); BIDX = new Map(BR.map((b, i) => [b.brand_id, i]));
+  ACS = rows(D.acs); ACSK = new Map(ACS.map((a, i) => [`${a.area_id}|${a.category_id}|${a.t}`, i]));
+  SNAP = new Map(ACS.map((a, i) => [a.snapshot_id, i]));
+  MPS = rows(D.mps); MPSK = new Map(MPS.map((r, i) => [`${r.m}|${r.t}`, i]));
+  COMP = rows(D.links.competes); SYN = rows(D.links.synergizes);
+  SHP = rows(D.links.shares.pairs); SHR = rows(D.links.shares.rows);
+  SHT = [...new Set(SHR.map(r => r.t))].sort((a, b) => a - b);
+  compBy = new Map(); synBy = new Map();
+  const add = (mp, k, v) => { if (!mp.has(k)) mp.set(k, []); mp.get(k).push(v); };
+  COMP.forEach((l, i) => { add(compBy, l.i, i); add(compBy, l.j, i); });
+  SYN.forEach((l, i) => { add(synBy, l.i, i); add(synBy, l.j, i); });
+  S.master = D.links.master.map(r => ({...r}));
+  S.alerts = D.alerts.map(a => ({...a, status: 'NEW'}));
+}
+const shByT = new Map();
+function sharesFor(m, t) {
+  const tt = shareT(t); if (tt == null) return [];
+  if (!shByT.has(tt)) { const mp = new Map(); for (const r of SHR) if (r.t === tt) { const p = SHP[r.p]; for (const x of [p.i, p.j]) { if (!mp.has(x)) mp.set(x, []); mp.get(x).push(r); } } shByT.set(tt, mp); }
+  return (shByT.get(tt).get(m) ?? []).map(r => { const p = SHP[r.p]; return {...r, other: p.i === m ? p.j : p.i, rel: p.category_pair_relation, struct: p.has_structural_link}; });
+}
+const competitors = (m, t) => (compBy.get(m) ?? []).map(i => COMP[i]).filter(l => activeAt(l, monthEnd(PER[t]))).map(l => ({...l, other: l.i === m ? l.j : l.i}));
+const synergies = (m, t) => (synBy.get(m) ?? []).map(i => SYN[i]).filter(l => activeAt(l, monthEnd(PER[t]))).map(l => ({...l, other: l.i === m ? l.j : l.i}));
+const arrived = () => S.alerts.filter(a => a.t <= S.t);
+const relKey = (a, b) => [a, b].sort().join('|');
+const masterRel = (a, b) => S.master.find(r => relKey(r.a, r.b) === relKey(a, b));
+
+/* ---------- 로그·액션 ---------- */
+function log(kind, text, color) {
+  S.audit.unshift({tm: PER[S.t], clock: clockTime(), kind, text, color, fresh: true});
+  if (S.audit.length > 120) S.audit.pop();
+}
+const ACTIONS = {
+  acknowledgeOverCompetitionZone: {label: '과열 경보 확인 처리', target: 'AreaCategorySnapshot', write: 'Alert.status, AreaCategorySnapshot.alert_tags'},
+  notifyRiskMerchant: {label: '위험 점포 통보', target: 'Merchant', write: 'Merchant.notified (영업 담당 통보)'},
+  updateCategoryRelation: {label: '업종 관계 마스터 갱신', target: 'Category ↔ Category', write: 'COMPLEMENTARY_TO / 대체 관계 링크 생성'},
+  sendCannibalWarning: {label: '자기잠식 경고 발송', target: 'Brand', write: 'Alert.status → SENT'}
+};
+function describe(a) {
+  const p = a.params;
+  if (a.name === 'updateCategoryRelation') return {target: `Category(${p.a}) ↔ Category(${p.b})`, diff: [[`raw_category_affinity: (${p.a}, ${p.b}) 없음`, `relation_type = ${p.rel}, affinity_score = ${p.score}, score_source = OBSERVED`], ['Discover_Category_Relation 경보: NEW', 'RESOLVED']]};
+  if (a.name === 'sendCannibalWarning') { const al = S.alerts.find(x => x.id === p.alert); return {target: `Brand(${p.brand}) · ${al.d.incumbent_merchant_id} ↔ ${al.d.new_merchant_id}`, diff: [[`${al.id}.status: ${al.status}`, 'SENT (본사·영업 담당자)']]}; }
+  if (a.name === 'acknowledgeOverCompetitionZone') return {target: `AreaCategorySnapshot(${p.snapshot})`, diff: [['경보 상태: NEW', 'ACKNOWLEDGED']]};
+  if (a.name === 'notifyRiskMerchant') return {target: `Merchant(${p.merchant})`, diff: [['notified: false', `true (${p.channel})`]]};
+  return {target: '', diff: []};
+}
+function applyAction(a, actor) {
+  const p = a.params;
+  if (a.name === 'updateCategoryRelation') {
+    if (!masterRel(p.a, p.b)) S.master.push({a: p.a, b: p.b, rel: p.rel, score: p.score, src: 'OBSERVED'});
+    S.alerts.filter(x => x.rule === 'Discover_Category_Relation' && x.target === relKey(p.a, p.b)).forEach(x => x.status = 'RESOLVED');
+    log('action', `${actor} · updateCategoryRelation(${p.a}, ${p.b}, ${p.rel}) 실행 → COMPLEMENTARY_TO 링크 추가. 다음 파이프라인 실행부터 두 업종 점포 쌍이 SYNERGIZES_WITH 후보가 됩니다`, 'var(--emerald)');
+  } else if (a.name === 'sendCannibalWarning') {
+    S.alerts.find(x => x.id === p.alert).status = 'SENT';
+    log('action', `${actor} · sendCannibalWarning(${p.brand}, ${p.alert}) 실행 → 본사 경고 발송`, 'var(--emerald)');
+  } else if (a.name === 'acknowledgeOverCompetitionZone') {
+    S.alerts.filter(x => x.target === p.snapshot).forEach(x => x.status = 'ACKNOWLEDGED');
+    log('action', `${actor} · acknowledgeOverCompetitionZone(${p.snapshot}) 실행`, 'var(--emerald)');
+  } else if (a.name === 'notifyRiskMerchant') {
+    S.notified.add(p.merchant);
+    log('action', `${actor} · notifyRiskMerchant(${p.merchant}, ${p.channel}) 실행`, 'var(--emerald)');
+  }
+}
+function requestAction(name, params, by) {
+  const a = {id: `ACT-${String(S.seq++).padStart(3, '0')}`, name, params, by, status: 'PENDING_APPROVAL'};
+  if (by === 'agent') { S.pending.push(a); log('pending', `AI 에이전트가 ${name} 호출 → 거버넌스 정책에 따라 PENDING_APPROVAL (${a.id})`, 'var(--violet)'); }
+  else { a.status = 'EXECUTED'; applyAction(a, '운영자'); }
+  renderAll();
+  return a;
+}
+function decide(id, ok) {
+  const a = S.pending.find(x => x.id === id); if (!a) return;
+  S.pending = S.pending.filter(x => x !== a);
+  a.status = ok ? 'APPROVED' : 'REJECTED';
+  if (ok) applyAction(a, 'AI 에이전트(운영자 승인)'); else log('reject', `운영자가 ${a.id} ${a.name} 거절`, 'var(--slate)');
+  document.querySelectorAll(`[data-hitl="${id}"]`).forEach(el => paintHitl(el, a));
+  renderAll();
+}
+
+/* ---------- 시계 ---------- */
+let timer = null;
+function setT(t, fromTick) {
+  const prev = S.t; S.t = Math.max(0, Math.min(T - 1, t));
+  $('#ckR').value = S.t; $('#ckP').textContent = PER[S.t];
+  if (fromTick || S.t !== prev) streamEvents(prev, S.t);
+  renderAll(true);
+}
+function streamEvents(prev, t) {
+  if (t <= prev) return;
+  for (let k = prev + 1; k <= t; k++) {
+    const f = D.flow[k];
+    log('ingest', `${PER[k]} 원천 적재: 가맹점 실적 ${fmt(f.raw.metrics)}행 · 쌍 공유 고객 ${fmt(f.raw.pair_overlap)}행 · 상권×업종 고객 ${f.raw.area_cat_customers}행`, 'var(--slate)');
+    log('build', `객체 갱신: MerchantPeriodSnapshot ${fmt(f.obj.mps)} · AreaCategorySnapshot ${f.obj.acs}(판정 ${f.obj.acs_judged}) · SHARES_CUSTOMERS_WITH ${fmt(f.obj.shares)}`, 'var(--sky)');
+    for (const a of ACS) {
+      if (a.t !== k || a.category_level !== 'minor') continue;
+      const p = acsAt(a.area_id, a.category_id, k - 1);
+      if (p && p.market_regime !== a.market_regime && a.market_regime !== 'INSUFFICIENT_DATA')
+        log('regime', `국면 변경 ${a.area_id} × ${a.category_id}: ${RG[p.market_regime].k} → ${RG[a.market_regime].k}`, RG[a.market_regime].c);
+    }
+    for (const al of S.alerts.filter(x => x.t === k && x.rule !== 'Identify_Agglomeration_Anchor'))
+      log('alert', `규칙 발동 ${RULES[al.rule]} · ${al.target}`, al.sev === 'warning' ? 'var(--rose)' : 'var(--amber)');
+  }
+}
+function play(on) {
+  S.playing = on; clearInterval(timer);
+  document.body.classList.toggle('playing', on);
+  $('#ckPlay').textContent = on ? '일시정지' : '재생'; $('#ckS').textContent = on ? '재생 중' : (S.t === T - 1 ? '최신 월' : '일시정지');
+  if (on) timer = setInterval(() => { if (S.t >= T - 1) { play(false); return; } setT(S.t + 1, true); }, S.speed);
+}
+
+/* ---------- 1. 흐름 ---------- */
+const FN = [
+  {id: 'r_merch', c: 0, nm: 'raw_merchants', lb: '가맹점 마스터', v: f => f.raw.merchants, s: f => `미매핑 ${f.raw.unmapped}`, d: '원천 업종코드와 개·폐업일을 가진 가맹점. 기준월 말 영업 중인 점포 수.'},
+  {id: 'r_code', c: 0, nm: 'raw_category_code_map', lb: '업종코드 매핑표', v: () => D.meta.raw_rows.raw_category_code_map, d: '원천 업종코드 → 분석 업종. 모호 코드(C900)는 매핑하지 않음.'},
+  {id: 'r_metric', c: 0, nm: 'raw_merchant_period_metrics', lb: '월별 실적·고객', v: f => f.raw.metrics, d: '매출·건수·추정 고객 수·재방문율·교차이용률 (가맹점×월).'},
+  {id: 'r_area', c: 0, nm: 'raw_area_period_metrics', lb: '상권 환경', v: f => f.raw.area_metrics, d: '유동인구 지수, 상권 전체 고유 고객 수 (기대 공유 고객의 분모).'},
+  {id: 'r_acc', c: 0, nm: 'raw_area_category_customers', lb: '상권×업종 고객', v: f => f.raw.area_cat_customers, d: '점포 간 중복을 제거한 업종 고객 수와 2개 이상 점포 이용 고객 수.'},
+  {id: 'r_ov', c: 0, nm: 'raw_merchant_pair_customer_overlap', lb: '쌍 공유 고객', v: f => f.raw.pair_overlap, s: f => `비식별 ${f.raw.pair_suppressed}`, d: '반경 500m 이내 점포 쌍의 같은 달·같은 날 공유 고객. 5명 미만은 비식별.'},
+  {id: 'r_aff', c: 0, nm: 'raw_category_affinity', lb: '업종 관계 마스터', v: () => S.master.length, d: '전문가가 정한 보완·대체 업종 관계. 액션으로 갱신됩니다.'},
+  {id: 'm_map', c: 1, nm: 'assign_categories', lb: '업종 매핑', v: f => f.raw.merchants - f.raw.unmapped, s: () => 'MAPPED+MANUAL', d: 'MANUAL 우선, 그다음 코드 매핑. UNMAPPED 점포는 분석 제외.'},
+  {id: 'm_panel', c: 1, nm: 'merchant_panel', lb: '생애주기·동일점포', v: f => f.mid.panel, s: f => `동일점포 ${f.mid.same_store}`, d: 'R3M 매출·고객, 개업 6개월 미만 RAMP_UP, 전년 동기와 비교 가능한 동일점포 집합.'},
+  {id: 'm_pair', c: 1, nm: 'agg_merchant_pair_relations', lb: '구조 쌍 관계', v: f => f.mid.pairs, d: '거리 감쇠 × 대체 계수 × 가격대 겹침. 유효기간이 있는 경쟁·시너지 쌍.'},
+  {id: 'm_ov', c: 1, nm: 'agg_merchant_pair_overlap', lb: '공유 고객 lift (R3M)', v: f => f.mid.overlap, d: 'overlap_lift = 공유 고객 / (u_i·u_j / U_area). 같은 날·다른 날 lift로 동반·대체를 구분.'},
+  {id: 'm_caff', c: 1, nm: 'agg_category_affinity_observed', lb: '업종 관측 친화도', v: f => f.mid.cat_aff, d: '권역 × 업종 조합의 동반 이용·교차 이용 lift를 풀링.'},
+  {id: 'm_base', c: 1, nm: 'agg_baseline_region_category', lb: '권역 기준선·초과', v: f => f.mid.baseline, d: '자기 상권을 뺀 같은 권역 기준선(leave-one-out)과 초과 지표(%p).'},
+  {id: 'o_merch', c: 2, nm: 'Merchant', lb: '가맹점 객체', v: f => f.raw.merchants - f.raw.unmapped, d: '업종 계층(대·중·소)과 원천 코드를 가진 객체.'},
+  {id: 'o_mps', c: 2, nm: 'MerchantPeriodSnapshot', lb: '가맹점 월 스냅샷', v: f => f.obj.mps, d: '압력 지수(구조·관측), 상대 매출, 고객 초과 성장, 위험 등급.'},
+  {id: 'o_acs', c: 2, nm: 'AreaCategorySnapshot', lb: '상권×업종 스냅샷', v: f => f.obj.acs, s: f => `판정 ${f.obj.acs_judged}`, d: '국면·신뢰도·연속 기간·판정 트레이스. 소분류 + 중분류 롤업.'},
+  {id: 'o_comp', c: 2, nm: 'COMPETES_WITH', lb: '경쟁 링크', v: f => f.obj.competes, d: 'SCD2 유효기간을 가진 무방향 링크.'},
+  {id: 'o_syn', c: 2, nm: 'SYNERGIZES_WITH', lb: '시너지 링크', v: f => f.obj.synergizes, d: '보완 업종 점포 쌍.'},
+  {id: 'o_sh', c: 2, nm: 'SHARES_CUSTOMERS_WITH', lb: '고객 공유 링크', v: f => f.obj.shares, d: '기간 단위 관측 링크 (lift, 같은 날 lift).'},
+  {id: 'o_cat', c: 2, nm: 'COMPLEMENTARY_TO', lb: '업종 보완 링크', v: () => S.master.filter(r => r.rel === 'COMPLEMENTARY').length, d: '마스터에서 만든 업종 간 링크 + 관측 점수.'},
+  {id: 'a_51', c: 3, nm: 'Flag_OverCompetition_Zone', lb: '5.1 과열경쟁 경보', rule: ['Flag_OverCompetition_Zone', 'Flag_OverCompetition_Precursor'], d: '과열 판정 2개월 연속 + 신뢰도 0.5 이상이면 경보, 소속 점포 위험 등급 갱신.'},
+  {id: 'a_52', c: 3, nm: 'Detect_SameBrand_Cannibalization', lb: '5.2 자기잠식 탐지', rule: ['Detect_SameBrand_Cannibalization'], d: '보호 반경 안 동일 브랜드 개점 후 기존점 초과 하락 + 고객 이동 증거.'},
+  {id: 'a_53', c: 3, nm: 'Identify_Agglomeration_Anchor', lb: '5.3 집적 앵커', rule: ['Identify_Agglomeration_Anchor'], d: '집적 상권에서 동반 이용 이웃이 많고 이웃 성과를 끌어올리는 점포.'},
+  {id: 'a_54', c: 3, nm: 'Discover_Category_Relation', lb: '5.4 업종 관계 발견', rule: ['Discover_Category_Relation'], d: '마스터에 없는 보완·대체 관계가 3개월 연속 관측되면 갱신 후보 보고.'}
+];
+const FE = [['r_merch', 'm_map'], ['r_code', 'm_map'], ['m_map', 'm_panel'], ['r_metric', 'm_panel'], ['m_map', 'm_pair'], ['r_aff', 'm_pair'], ['r_ov', 'm_ov'], ['m_panel', 'm_ov'], ['m_pair', 'm_ov'], ['m_ov', 'm_caff'], ['r_aff', 'm_caff'],
+  ['m_panel', 'm_base'], ['r_area', 'm_base'], ['r_acc', 'm_base'], ['m_map', 'o_merch'], ['m_panel', 'o_mps'], ['m_ov', 'o_mps'], ['m_pair', 'o_mps'], ['m_base', 'o_acs'], ['m_pair', 'o_comp'], ['m_pair', 'o_syn'], ['m_ov', 'o_sh'], ['r_aff', 'o_cat'],
+  ['o_acs', 'a_51'], ['o_mps', 'a_51'], ['o_comp', 'a_52'], ['o_sh', 'a_52'], ['o_syn', 'a_53'], ['o_sh', 'a_53'], ['m_caff', 'a_54'], ['o_cat', 'a_54']];
+const ruleCount = (rs, t) => S.alerts.filter(a => rs.includes(a.rule) && a.t === t).length;
+const nodeVal = (n, t) => n.rule ? ruleCount(n.rule, t) : n.v(D.flow[t]);
+
+function buildFlow() {
+  const heads = ['원천 데이터셋', '중간 집계 지표', '온톨로지 객체·링크', '규칙·액션 (이번 달 발동)'];
+  $('#flow').innerHTML = `<svg class="wires" id="wires"></svg>` + heads.map((h, c) => `<div class="fcol"><div class="colh">${h}</div>${FN.filter(n => n.c === c).map(n =>
+    `<button class="fn${n.rule ? ' rule' : ''}" id="fn-${n.id}" data-n="${n.id}"><span class="nm">${esc(n.nm)}</span><span class="lb">${esc(n.lb)}</span><span class="ct"><b></b><small></small></span></button>`).join('')}</div>`).join('');
+  $('#flow').addEventListener('click', e => { const b = e.target.closest('.fn'); if (!b) return; S.selNode = S.selNode === b.dataset.n ? null : b.dataset.n; paintFlow(); });
+  const ro = new ResizeObserver(drawWires); ro.observe($('#flow'));
+}
+function drawWires() {
+  const host = $('#flow'), hb = host.getBoundingClientRect(), svg = $('#wires');
+  const hl = lineageSet(S.selNode);
+  svg.innerHTML = FE.map(([a, b]) => {
+    const A = $(`#fn-${a}`).getBoundingClientRect(), B = $(`#fn-${b}`).getBoundingClientRect();
+    const x1 = A.right - hb.left, y1 = A.top + A.height / 2 - hb.top, x2 = B.left - hb.left, y2 = B.top + B.height / 2 - hb.top, mx = (x1 + x2) / 2;
+    return `<path class="${hl.edges.has(a + '>' + b) ? 'hl' : ''}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+  }).join('');
+}
+function lineageSet(id) {
+  const nodes = new Set(), edges = new Set(); if (!id) return {nodes, edges};
+  nodes.add(id);
+  const walk = (cur, dir) => FE.forEach(([a, b]) => { const [from, to] = dir ? [a, b] : [b, a]; if (from === cur) { edges.add(a + '>' + b); if (!nodes.has(to)) { nodes.add(to); walk(to, dir); } } });
+  walk(id, true); walk(id, false);
+  return {nodes, edges};
+}
+function paintFlow(pulse) {
+  const t = S.t, hl = lineageSet(S.selNode);
+  for (const n of FN) {
+    const el = $(`#fn-${n.id}`), v = nodeVal(n, t), pv = t > 0 ? nodeVal(n, t - 1) : null;
+    el.querySelector('b').textContent = fmt(v);
+    const sm = el.querySelector('small');
+    if (n.rule) { sm.textContent = `누적 ${S.alerts.filter(a => n.rule.includes(a.rule) && a.t <= t).length}`; sm.className = ''; }
+    else if (n.s) { sm.textContent = n.s(D.flow[t]); sm.className = ''; }
+    else if (pv != null && !n.rule && pv !== v) { sm.textContent = (v > pv ? '▲' : '▼') + fmt(Math.abs(v - pv)); sm.className = v > pv ? 'up' : 'dn'; }
+    else sm.textContent = '';
+    el.classList.toggle('hl', hl.nodes.has(n.id));
+    if (pulse && pv !== v && !reduce) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+  }
+  drawWires();
+  const n = FN.find(x => x.id === S.selNode);
+  $('#ndetail').innerHTML = n ? `<b class="mono">${esc(n.nm)}</b> · ${esc(n.d)} <span class="mute">위아래 계보 ${hl.nodes.size - 1}개 노드를 강조했습니다.</span>${nodeLineageValue(n)}`
+    : `<span class="mute">노드를 누르면 설명과 함께, 국면 보드에서 고른 상권×업종(${esc(S.selAcs.replace('|', ' × '))})이 그 노드에서 갖는 값을 보여줍니다.</span>`;
+  const f = D.flow[t];
+  $('#flowNote').textContent = `${PER[t]} 적재분 · 원천 ${fmt(f.raw.metrics + f.raw.pair_overlap + f.raw.area_cat_customers + f.raw.area_metrics)}행 → 객체·링크 ${fmt(f.obj.mps + f.obj.acs + f.obj.competes + f.obj.synergizes + f.obj.shares)}건`;
+}
+function nodeLineageValue(n) {
+  const [area, cat] = S.selAcs.split('|'), a = acsAt(area, cat); if (!a) return '';
+  const v = {
+    r_metric: `이 상권×업종 점포 ${a.active_store_count}개의 월 실적. 동일점포 ${a.same_store_count}개 × (당해 R3M 3개월 + 전년 R3M 3개월) = ${a.same_store_count * 6}행이 성장률 계산에 쓰였습니다.`,
+    r_acc: `고유 고객(R3M 평균) ${fmt(a.unique_customers_r3m)}명, 복수 점포 이용률 ${fmt(a.multi_homing_rate, 1)}%.`,
+    m_panel: `동일점포 매출 성장 ${sgn(a.same_store_sales_growth_yoy)}%, 전체 점포 성장 ${sgn(a.all_store_sales_growth_yoy)}% (희석 격차 ${sgn(a.dilution_gap)}%p).`,
+    m_base: `기준선(${a.baseline_scope ?? '없음'}) 동일점포 성장 ${sgn(a.base_same_store_growth)}% → 초과 ${sgn(a.ss_excess)}%p. 고객 기반 초과 ${sgn(a.customer_base_excess)}%p.`,
+    o_acs: `${a.snapshot_id}: ${RG[a.market_regime].k}${a.regime_confidence != null ? `, 신뢰도 ${fmt(a.regime_confidence, 2)}` : ''}.`,
+    r_area: `유동인구 성장 ${sgn(a.floating_pop_growth_yoy)}%.`
+  }[n.id];
+  return v ? `<div style="margin-top:6px"><b>${esc(area)} × ${esc(catName(cat))}:</b> ${esc(v)}</div>` : '';
+}
+
+function renderKpis() {
+  const t = S.t, f = D.flow[t], mp = MPS.filter(r => r.t === t);
+  const risk = mp.filter(r => r.risk_level === 'high_risk' || r.risk_level === 'watch').length;
+  const over = ACS.filter(a => a.t === t && a.market_regime === 'OVER_COMPETITION').length;
+  const open = arrived().filter(a => a.status === 'NEW' && a.rule !== 'Identify_Agglomeration_Anchor').length;
+  const k = [
+    ['기준월', PER[t], ''], ['분석 대상 가맹점', fmt(f.raw.merchants - f.raw.unmapped), `미매핑 ${f.raw.unmapped} 제외`],
+    ['판정된 상권×업종', `${f.obj.acs_judged}/${f.obj.acs}`, ''], ['과열경쟁 판정', fmt(over), '', 'hot'],
+    ['위험·주의 점포', fmt(risk), ''], ['미처리 경보', fmt(open), ''], ['승인 대기 AI 액션', fmt(S.pending.length), '', 'pend']
+  ];
+  $('#kpis').innerHTML = k.map(([l, v, s, c]) => `<div class="kpi ${c ?? ''}"><span>${l}</span><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`).join('');
+}
+const BOARD_COLS = ['CAFE', 'DESSERT', 'BAKERY', 'KOREAN', 'CONVENIENCE', 'MID:디저트/베이커리'];
+function renderBoard() {
+  const t = S.t;
+  let h = `<thead><tr><th>상권</th>${BOARD_COLS.map(c => `<th>${esc(catName(c).replace(' (롤업)', ' 롤업'))}</th>`).join('')}</tr></thead><tbody>`;
+  for (const ar of AREA) {
+    h += `<tr><th title="${esc(ar.area_name)}"><span class="mono">${esc(ar.area_id)}</span></th>`;
+    for (const c of BOARD_COLS) {
+      const a = acsAt(ar.area_id, c, t);
+      if (!a) { h += '<td></td>'; continue; }
+      const key = `${ar.area_id}|${c}`, prev = S.prevRegime.get(key), r = a.market_regime;
+      const flash = prev && prev !== r && r !== 'INSUFFICIENT_DATA';
+      S.prevRegime.set(key, r);
+      h += `<td><button class="${r === 'INSUFFICIENT_DATA' ? 'ins' : ''}${S.selAcs === key ? ' sel' : ''}${flash ? ' flash' : ''}" data-k="${esc(key)}" style="background:${RG[r].c}" title="${esc(ar.area_name)} · ${esc(catName(c))}: ${RG[r].k}">${RG[r].s}${a.regime_confidence != null ? `<small>${fmt(a.regime_confidence, 2)}</small>` : ''}</button></td>`;
+    }
+    h += '</tr>';
+  }
+  $('#board').innerHTML = h + '</tbody>';
+  const n = t < 14 ? `${PER[t]} · 이력 축적 중 (2026-03부터 판정)` : `${PER[t]} · 칸 안 숫자는 신뢰도`;
+  $('#boardNote').textContent = n;
+}
+function renderLineage() {
+  const [area, cat] = S.selAcs.split('|'), a = acsAt(area, cat);
+  $('#linTitle').textContent = `${area} × ${catName(cat)} · ${PER[S.t]}`;
+  if (!a) { $('#lineage').innerHTML = '<p class="mute">이 상권에는 해당 업종 스냅샷이 없습니다.</p>'; return; }
+  const strip = Array.from({length: T}, (_, k) => { const x = acsAt(area, cat, k); return `<i title="${PER[k]} ${x ? RG[x.market_regime].k : ''}" class="${k === S.t ? 'cur' : ''}" style="background:${x ? RG[x.market_regime].c : 'var(--none)'}"></i>`; }).join('');
+  const xs = [['동일점포 매출 (ss_excess)', a.ss_excess], ['수요 (demand_excess)', a.demand_excess], ['폐업률 (closure_excess)', a.closure_excess], ['객단가 (ticket_excess)', a.ticket_excess], ['고객 기반 (customer_base)', a.customer_base_excess], ['복수 이용 (multi_homing)', a.multi_homing_excess]];
+  const bars = xs.map(([l, v]) => { const w = v == null ? 0 : Math.min(50, Math.abs(v) / 30 * 50); const pos = (v ?? 0) >= 0;
+    return `<div class="xb"><span>${l}</span><span class="tr"><span class="fl" style="${pos ? `left:50%` : `right:50%`};width:${w}%;background:${pos ? 'var(--emerald)' : 'var(--rose)'}"></span></span><span class="v">${sgn(v)}</span></div>`; }).join('');
+  const tr = a.trace;
+  let judge = '';
+  if (tr?.g0) judge = `<p>G0 판정 불가: <span class="mono">${esc(tr.g0.join(', '))}</span>${tr.g0.includes('history_months') ? ' (전년 비교에 15개월 이력 필요)' : ''}</p>`;
+  else if (tr?.ev) {
+    const order = ['OVER_COMPETITION', 'EMERGING_UNDER_SUPPLIED', 'AGGLOMERATION_SYNERGY', 'SATURATED_STAGNANT'];
+    const show = a.market_regime === 'TRANSITIONAL' ? (a.nearest_regime ?? 'OVER_COMPETITION') : a.market_regime;
+    const e = tr.ev[show];
+    const row = c => c[2] === 'ANY' ? `<tr><td>${esc(c[0])} (하나 이상)</td><td colspan="2">${c[5].map(x => `${esc(x[0])} ${esc(x[2])} ${x[3]} → ${x[1] ?? '–'} <span class="${x[4] ? 'yes' : 'nay'}">${x[4] ? '✓' : '✗'}</span>`).join('<br>')}</td><td class="${c[4] ? 'yes' : 'nay'}">${c[4] ? '✓' : '✗'}</td></tr>`
+      : `<tr><td>${esc(c[0])}</td><td class="mono">${c[1] ?? '–'}</td><td class="mono">${esc(c[2])} ${c[3]}</td><td class="${c[4] ? 'yes' : 'nay'}">${c[4] ? '✓' : '✗'}</td></tr>`;
+    judge = `<div class="mono" style="font-size:12px">${order.map((r, i) => `G${i + 1} ${RG[r].s} ${tr.ev[r].m ? '<span class="yes">충족</span>' : '<span class="nay">불충족</span>'}`).join(' → ')} → G5 과도기</div>
+      <div style="margin-top:4px">${a.market_regime === 'TRANSITIONAL' ? `어느 국면도 만족하지 않음. 가장 가까운 국면: ${RG[show].k}` : `${RG[show].k} 조건`}</div>
+      <table class="conds">${e.u.map(row).join('')}${e.s ? `<tr><td colspan="4" class="mute">보조 신호 ${e.need}개 이상 필요 (${e.s.filter(c => c[4]).length}개 충족)</td></tr>` + e.s.map(row).join('') : ''}</table>
+      <div class="mute" style="margin-top:4px">신뢰도 = 데이터 ${tr.df} × 여유도 × 고객 ${tr.cf}${a.category_level === 'mid' ? ' × 롤업 0.8' : ''}</div>`;
+  }
+  const als = arrived().filter(x => x.target === a.snapshot_id);
+  $('#lineage').innerHTML = `<div class="strip">${strip}</div><div class="mute" style="font-size:12px">${PER[0]} ~ ${PER[T - 1]} 국면 이력 (테두리 = 기준월)</div>
+  <div class="steps" style="margin-top:10px">
+   <div class="step"><span class="no">1</span><div><h4>원천</h4><div class="bd">점포 ${a.active_store_count}개 · 동일점포 ${a.same_store_count}개 → <span class="mono">raw_merchant_period_metrics</span> ${a.same_store_count * 6}행, 고유 고객 ${fmt(a.unique_customers_r3m)}명 (<span class="mono">raw_area_category_customers</span>)</div></div></div>
+   <div class="step"><span class="no">2</span><div><h4>중간 지표 → 기준선 대비 초과 (%p)</h4><div class="bd">동일점포 성장 ${sgn(a.same_store_sales_growth_yoy)}% vs 권역 기준선 ${sgn(a.base_same_store_growth)}% <span class="mute">(${esc(a.baseline_scope ?? '기준선 없음')})</span><div class="xbars">${bars}</div></div></div></div>
+   <div class="step"><span class="no">3</span><div><h4>판정 트리</h4><div class="bd">${judge}</div></div></div>
+   <div class="step"><span class="no">4</span><div><h4>객체</h4><div class="bd"><span class="mono">${esc(a.snapshot_id)}</span> ${pill(a.market_regime)} ${a.regime_confidence != null ? `신뢰도 ${fmt(a.regime_confidence, 2)} · ` : ''}연속 ${a.regime_streak}개월</div></div></div>
+   <div class="step"><span class="no">5</span><div><h4>규칙·액션</h4><div class="bd">${als.length ? als.map(x => `${esc(RULES[x.rule])} <span class="mono">${x.id}</span> · ${PER[x.t]} · <b>${x.status}</b>`).join('<br>') : '<span class="mute">발동한 규칙 없음</span>'}
+     ${als.some(x => x.rule === 'Flag_OverCompetition_Zone' && x.status === 'NEW') ? `<div class="btns"><button class="btn sm" data-ack="${esc(a.snapshot_id)}">과열 경보 확인 처리</button></div>` : ''}</div></div></div>
+  </div>`;
+}
+function renderFeed() {
+  $('#feed').innerHTML = S.audit.slice(0, 60).map(e => `<div class="ev${e.fresh && !reduce ? ' new' : ''}"><span class="tm">${e.tm}<br>${e.clock}</span><span class="dot" style="background:${e.color}"></span><span>${esc(e.text)}</span></div>`).join('') || '<p class="mute">재생을 시작하면 적재·변경 이벤트가 쌓입니다.</p>';
+  S.audit.forEach(e => e.fresh = false);
+}
+function renderQueue() {
+  $('#nbPend').textContent = S.pending.length || '';
+  $('#queue').innerHTML = S.pending.length ? S.pending.map(a => { const d = describe(a); return `<div class="qi"><div class="mono" style="font-size:12px;color:var(--violet)">${a.id} · PENDING_APPROVAL · 요청자 AI 에이전트</div><b class="mono">${esc(a.name)}</b><div style="font-size:13px">${esc(d.target)}</div><div class="diff">${d.diff.map(([x, y]) => `<div><span class="a">- ${esc(x)}</span><br><span class="b">+ ${esc(y)}</span></div>`).join('')}</div><div class="btns"><button class="btn sm pri" data-ok="${a.id}">승인 및 실행</button><button class="btn sm dan" data-no="${a.id}">거절</button></div></div>`; }).join('')
+    : `<p class="mute">대기 중인 액션이 없습니다. 에이전트 탭에서 "빵집이랑 카페를 보완 업종으로 등록해줘"를 눌러 보세요.</p>`;
+}
+function renderLegend() {
+  $('#legend').innerHTML = Object.entries(RG).map(([k, v]) => `<span><i style="background:${v.c}"></i>${v.k}</span>`).join('');
+}
+
+/* ---------- 2. 탐색기 ---------- */
+const nk = (type, id) => `${type}:${id}`;
+const shortName = m => { const w = m.merchant_name.split(' '); return `${w[0]} ${w[w.length - 1]}`; };
+function nodeInfo(key) {
+  const [p, ...r] = key.split(':'); const id = r.join(':');
+  if (p === 'M') { const m = MER[MIDX.get(id)]; const s = mpsAt(MIDX.get(id)); return {type: 'Merchant', id, label: shortName(m), sub: id, fill: CATC[m.category_id] ?? '#64748b', ring: s?.risk_level === 'high_risk' ? 'var(--rose)' : s?.risk_level === 'watch' ? 'var(--amber)' : null, r: 13}; }
+  if (p === 'A') return {type: 'TradeArea', id, label: areaName(id), sub: id, fill: TYPEC.TradeArea, r: 18, shape: 'sq'};
+  if (p === 'C') return {type: 'Category', id, label: catName(id), sub: id, fill: CATC[id] ?? TYPEC.Category, r: 16, shape: 'hex'};
+  if (p === 'B') { const b = BR[BIDX.get(id)]; return {type: 'Brand', id, label: b?.brand_name ?? id, sub: id, fill: TYPEC.Brand, r: 14, shape: 'dia'}; }
+  if (p === 'S') { const a = ACS[SNAP.get(id)]; return {type: 'AreaCategorySnapshot', id, label: `${RG[a?.market_regime ?? 'INSUFFICIENT_DATA'].k}`, sub: id.replace(/__\d{4}-\d\d$/, ''), fill: a ? RG[a.market_regime].c.replace('var(--none)', '#cbd5e1') : '#cbd5e1', r: 15, shape: 'sq'}; }
+  if (p === 'P') return {type: 'MerchantPeriodSnapshot', id, label: `${id.split('__')[1]} 스냅샷`, sub: id.split('__')[0], fill: TYPEC.MerchantPeriodSnapshot, r: 10, shape: 'sq'};
+  if (p === 'L') { const al = S.alerts.find(x => x.id === id); return {type: 'Alert', id, label: RULES[al.rule].slice(4, 14), sub: id, fill: TYPEC.Alert, r: 11, shape: 'dia'}; }
+  return {type: '?', id, label: id, fill: '#888', r: 10};
+}
+function neighbors(key) {
+  const [p, ...r] = key.split(':'); const id = r.join(':'); const t = S.t, out = [];
+  const push = (k, link, cls = 'st', w = 1, lab) => out.push({k, link, cls, w, lab});
+  if (p === 'M') {
+    const mi = MIDX.get(id), m = MER[mi];
+    push(nk('A', m.area_id), 'LOCATED_IN'); push(nk('C', m.category_id), 'BELONGS_TO_CATEGORY'); push(nk('B', m.brand_id), 'OPERATES_UNDER');
+    if (mpsAt(mi)) push(nk('P', `${id}__${PER[t]}`), 'HAS_PERIOD_SNAPSHOT');
+    competitors(mi, t).sort((a, b) => b.competition_weight - a.competition_weight).slice(0, 7).forEach(l => push(nk('M', MER[l.other].merchant_id), l.is_cannibal_candidate ? `경쟁 ${l.competition_weight.toFixed(2)} · 자기잠식 후보` : `경쟁 ${l.competition_weight.toFixed(2)}`, 'comp', l.competition_weight));
+    synergies(mi, t).sort((a, b) => b.synergy_weight - a.synergy_weight).slice(0, 4).forEach(l => push(nk('M', MER[l.other].merchant_id), `시너지 ${l.synergy_weight.toFixed(2)}`, 'syn', l.synergy_weight));
+    sharesFor(mi, t).sort((a, b) => b.overlap_lift - a.overlap_lift).slice(0, 5).forEach(s => push(nk('M', MER[s.other].merchant_id), `고객 공유 lift ${(s.overlap_lift / 100).toFixed(1)}`, 'sh', s.overlap_lift / 300));
+  } else if (p === 'A') {
+    for (const c of BOARD_COLS) { const a = acsAt(id, c); if (a) push(nk('S', a.snapshot_id), 'HAS_MARKET_STATE'); }
+    const ar = AREA[AIDX.get(id)];
+    AREA.filter(o => o.area_id !== id && Math.hypot((o.lat - ar.lat) * 111, (o.lon - ar.lon) * 88) <= 4).forEach(o => push(nk('A', o.area_id), 'ADJACENT_AREA'));
+  } else if (p === 'C') {
+    S.master.filter(x => x.a === id || x.b === id).forEach(x => push(nk('C', x.a === id ? x.b : x.a), x.rel === 'COMPLEMENTARY' ? 'COMPLEMENTARY_TO' : 'SUBSTITUTE (마스터)', x.rel === 'COMPLEMENTARY' ? 'syn' : 'comp'));
+    arrived().filter(a => a.rule === 'Discover_Category_Relation' && a.target.split('|').includes(id) && a.status === 'NEW').forEach(a => { const o = a.target.split('|').find(x => x !== id); push(nk('C', o), `관측 ${a.d.suggested_relation} (미등록)`, 'obs'); push(nk('L', a.id), 'DISCOVERED_BY'); });
+    BR.filter(b => b.category_id === id).forEach(b => push(nk('B', b.brand_id), 'BRAND_CATEGORY'));
+  } else if (p === 'B') {
+    const b = BR[BIDX.get(id)]; if (b?.category_id) push(nk('C', b.category_id), 'BRAND_CATEGORY');
+    MER.filter((m, i) => m.brand_id === id && mpsAt(i)).slice(0, 10).forEach(m => push(nk('M', m.merchant_id), 'OPERATES_UNDER'));
+    arrived().filter(a => a.rule === 'Detect_SameBrand_Cannibalization' && a.target === id).forEach(a => push(nk('L', a.id), 'Detect_SameBrand_Cannibalization'));
+  } else if (p === 'S') {
+    const a = ACS[SNAP.get(id)];
+    push(nk('A', a.area_id), 'HAS_MARKET_STATE');
+    if (a.category_level === 'mid') CAT.filter(c => c.category_mid === a.category_mid).forEach(c => push(nk('C', c.category_id), 'OBSERVES_CATEGORY')); else push(nk('C', a.category_id), 'OBSERVES_CATEGORY');
+    const mem = MPS.filter(r => r.t === a.t && MER[r.m].area_id === a.area_id && (a.category_level === 'mid' ? CAT[CIDX.get(MER[r.m].category_id)]?.category_mid === a.category_mid : MER[r.m].category_id === a.category_id));
+    mem.sort((x, y) => (x.relative_sales_ratio ?? 9) - (y.relative_sales_ratio ?? 9)).slice(0, 10).forEach(r => push(nk('M', MER[r.m].merchant_id), 'IN_MARKET_STATE'));
+    S.alerts.filter(x => x.target === id).forEach(x => push(nk('L', x.id), x.rule));
+  } else if (p === 'P') {
+    const [mid, per] = id.split('__'); push(nk('M', mid), 'HAS_PERIOD_SNAPSHOT');
+    const m = MER[MIDX.get(mid)], a = acsAt(m.area_id, m.category_id, PER.indexOf(per)); if (a) push(nk('S', a.snapshot_id), 'IN_MARKET_STATE');
+  } else if (p === 'L') {
+    const al = S.alerts.find(x => x.id === id);
+    if (al.ttype === 'AreaCategorySnapshot') push(nk('S', al.target), 'TARGET');
+    if (al.ttype === 'Brand') { push(nk('B', al.target), 'TARGET'); push(nk('M', al.d.incumbent_merchant_id), 'incumbent'); push(nk('M', al.d.new_merchant_id), 'new_merchant'); }
+    if (al.ttype === 'Merchant') push(nk('M', al.target), 'TARGET');
+    if (al.ttype === 'CategoryPair') al.target.split('|').forEach(c => push(nk('C', c), 'CATEGORY'));
+  }
+  const seen = new Set(); return out.filter(o => o.k !== key && !seen.has(o.k) && seen.add(o.k));
+}
+const EC = {st: 'light-dark(#94a3b8,#64748b)', comp: 'var(--rose)', syn: 'var(--emerald)', sh: 'var(--violet)', obs: 'var(--amber)'};
+const gpos = new Map();
+function shapeOf(n) {
+  const r = n.r, f = n.fill;
+  if (n.shape === 'sq') return `<rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="4" fill="${f}"/>`;
+  if (n.shape === 'dia') return `<path d="M0,${-r - 2}L${r + 2},0L0,${r + 2}L${-r - 2},0Z" fill="${f}"/>`;
+  if (n.shape === 'hex') { const pts = Array.from({length: 6}, (_, i) => { const a = Math.PI / 3 * i; return `${(r + 1) * Math.cos(a)},${(r + 1) * Math.sin(a)}`; }).join(' '); return `<polygon points="${pts}" fill="${f}"/>`; }
+  return `<circle r="${r}" fill="${f}"/>${n.ring ? `<circle r="${r + 4}" fill="none" stroke="${n.ring}" stroke-width="3"/>` : ''}`;
+}
+function renderEgo() {
+  const svg = $('#gsvg'), W = svg.clientWidth || 800, H = svg.clientHeight || 600, cx = W / 2, cy = H / 2 + 20;
+  const nb = neighbors(S.focus), n = nb.length;
+  const rx = Math.max(120, W / 2 - 80), ry = Math.max(120, H / 2 - 95);
+  const pos = new Map([[S.focus, [cx, cy]]]);
+  nb.forEach((o, i) => { const ang = -Math.PI / 2 + i / Math.max(1, n) * Math.PI * 2; const f = n > 14 ? (i % 2 ? 1 : .66) : 1; pos.set(o.k, [cx + rx * f * Math.cos(ang), cy + ry * f * Math.sin(ang)]); });
+  const edges = nb.map(o => { const [x2, y2] = pos.get(o.k), mx = cx + (x2 - cx) * .62, my = cy + (y2 - cy) * .62;
+    return `<g class="gedge"><line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="${EC[o.cls]}" stroke-width="${o.cls === 'st' ? 1.3 : 1 + 3 * Math.min(1, o.w)}" ${o.cls === 'sh' || o.cls === 'obs' ? 'stroke-dasharray="6 4"' : ''}/><text x="${mx}" y="${my - 3}" text-anchor="middle">${esc(o.link)}</text></g>`; }).join('');
+  const nodes = [S.focus, ...nb.map(o => o.k)].map(k => { const ni = nodeInfo(k), [x, y] = pos.get(k), big = k === S.focus;
+    const st = gpos.has(k) ? gpos.get(k) : [cx, cy];
+    return `<g class="gnode" data-k="${esc(k)}" style="transform:translate(${st[0]}px,${st[1]}px)" data-x="${x}" data-y="${y}" tabindex="0" role="button" aria-label="${esc(ni.type)} ${esc(ni.label)}">${big ? `<circle r="${ni.r + 10}" fill="none" stroke="var(--violet)" stroke-width="2" stroke-dasharray="3 3"/>` : ''}${shapeOf(ni)}<text y="${ni.r + 14}" text-anchor="middle">${esc(ni.label)}</text><text class="t2" y="${ni.r + 26}" text-anchor="middle">${esc(ni.type === 'Merchant' ? ni.sub : ni.type)}</text></g>`; }).join('');
+  svg.innerHTML = `<g>${edges}</g><g>${nodes}</g>`;
+  requestAnimationFrame(() => svg.querySelectorAll('.gnode').forEach(g => { g.style.transform = `translate(${g.dataset.x}px,${g.dataset.y}px)`; }));
+  gpos.clear(); pos.forEach((v, k) => gpos.set(k, v));
+  $('#glegend').innerHTML = [['구조 링크', EC.st], ['경쟁 COMPETES_WITH', EC.comp], ['시너지 SYNERGIZES_WITH', EC.syn], ['고객 공유 SHARES_CUSTOMERS_WITH (점선)', EC.sh], ['관측 후보', EC.obs]].map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('') + `<span>테두리: <b style="color:var(--rose)">고위험</b>·<b style="color:var(--amber)">주의</b></span>`;
+}
+function renderAreaNet() {
+  const svg = $('#gsvg'), W = svg.clientWidth || 800, H = svg.clientHeight || 600, t = S.t;
+  const ms = MER.map((m, i) => ({m, i, s: mpsAt(i)})).filter(x => x.m.area_id === S.exArea && x.s);
+  if (!ms.length) { svg.innerHTML = ''; return; }
+  const la = ms.map(x => x.m.lat), lo = ms.map(x => x.m.lon), pad = 60;
+  const [la0, la1, lo0, lo1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)];
+  const sc = Math.min((W - 2 * pad) / ((lo1 - lo0) * 88 || 1), (H - 2 * pad - 40) / ((la1 - la0) * 111 || 1));
+  const P = x => [pad + (x.m.lon - lo0) * 88 * sc + (W - 2 * pad - (lo1 - lo0) * 88 * sc) / 2, H - pad - (x.m.lat - la0) * 111 * sc];
+  const inA = new Set(ms.map(x => x.i)), pos = new Map(ms.map(x => [x.i, P(x)]));
+  const maxS = Math.max(...ms.map(x => x.s.sales_r3m ?? 0));
+  let e = '';
+  const line = (a, b, c, w, dash) => { const [x1, y1] = pos.get(a), [x2, y2] = pos.get(b); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-opacity=".55" ${dash ? 'stroke-dasharray="5 4"' : ''}/>`; };
+  if ($('#tgC').checked) for (const x of ms) for (const l of competitors(x.i, t)) if (l.i === x.i && inA.has(l.other)) e += line(l.i, l.j, l.is_cannibal_candidate ? '#be123c' : EC.comp, l.is_cannibal_candidate ? 4 : .5 + 2.5 * l.competition_weight);
+  if ($('#tgS').checked) for (const x of ms) for (const l of synergies(x.i, t)) if (l.i === x.i && inA.has(l.other)) e += line(l.i, l.j, EC.syn, .5 + 2 * l.synergy_weight);
+  if ($('#tgH').checked) for (const x of ms) for (const s of sharesFor(x.i, t)) if (x.i < s.other && inA.has(s.other) && s.overlap_lift >= 300) e += line(x.i, s.other, EC.sh, Math.min(4, s.overlap_lift / 120), true);
+  const nodes = ms.map(x => { const [px, py] = pos.get(x.i), r = 5 + 10 * Math.sqrt((x.s.sales_r3m ?? 0) / maxS), rk = x.s.risk_level;
+    return `<g class="gnode" data-k="M:${esc(x.m.merchant_id)}" data-tip="${esc(x.m.merchant_name)}|${esc(x.m.merchant_id)}|${esc(rk)}|${x.s.relative_sales_ratio ?? ''}|${x.s.lifecycle_stage}" style="transform:translate(${px}px,${py}px)" tabindex="0" role="button" aria-label="${esc(x.m.merchant_name)}"><circle r="${r}" fill="${CATC[x.m.category_id]}" fill-opacity=".9" stroke="${rk === 'high_risk' ? 'var(--rose)' : rk === 'watch' ? 'var(--amber)' : 'var(--panel)'}" stroke-width="${rk === 'watch' || rk === 'high_risk' ? 3 : 1.5}"/>${x.s.lifecycle_stage === 'RAMP_UP' ? `<circle r="${r + 3}" fill="none" stroke="var(--ink)" stroke-dasharray="2 2"/>` : ''}${S.exSel === 'M:' + x.m.merchant_id ? `<circle r="${r + 6}" fill="none" stroke="var(--violet)" stroke-width="2"/>` : ''}</g>`; }).join('');
+  svg.innerHTML = e + nodes;
+  $('#glegend').innerHTML = Object.entries(CATC).map(([c, v]) => `<span><i style="background:${v};height:10px;width:10px;border-radius:50%"></i>${esc(catName(c))}</span>`).join('') + `<span><i style="background:#be123c"></i>자기잠식 후보</span><span>점선 원: 개업 6개월 미만 · 크기: 매출</span>`;
+}
+function renderExplorer() {
+  const ego = S.exMode === 'ego';
+  $('#mEgo').classList.toggle('on', ego); $('#mArea').classList.toggle('on', !ego);
+  ['#exArea', '#lbC', '#lbS', '#lbH'].forEach(s => $(s).hidden = ego); $('#exBack').hidden = !ego;
+  if (ego) renderEgo(); else renderAreaNet();
+  const counts = {Merchant: MER.filter((m, i) => mpsAt(i)).length, TradeArea: AREA.length, Category: CAT.length, Brand: BR.length, MerchantPeriodSnapshot: D.flow[S.t].obj.mps, AreaCategorySnapshot: D.flow[S.t].obj.acs};
+  const f = D.flow[S.t];
+  const links = [['COMPETES_WITH', f.obj.competes], ['SYNERGIZES_WITH', f.obj.synergizes], ['SHARES_CUSTOMERS_WITH', f.obj.shares], ['COMPLEMENTARY_TO', S.master.filter(r => r.rel === 'COMPLEMENTARY').length], ['LOCATED_IN', counts.Merchant], ['BELONGS_TO_CATEGORY', counts.Merchant], ['OPERATES_UNDER', counts.Merchant], ['IN_MARKET_STATE', counts.MerchantPeriodSnapshot], ['HAS_MARKET_STATE', counts.AreaCategorySnapshot]];
+  const quick = [['M:M00068', 'M00068 과밀 카페'], ['S:A_OVER__CAFE__' + PER[S.t], 'A_OVER × 카페 스냅샷'], ['C:BAKERY', '업종: 제과점'], ['B:BR_MEGA', '브랜드: 메가샷'], ['A:A_AGG', '상권: 먹자골목']];
+  $('#exLeft').innerHTML = `<h4>바로가기</h4><div class="tl">${quick.map(([k, l]) => `<button data-go="${esc(k)}">${esc(l)}</button>`).join('')}</div>
+   <h4>객체 유형 · ${PER[S.t]}</h4><div class="tl">${Object.entries(counts).map(([k, v]) => `<button data-type="${k}"><span>${k}</span><b>${fmt(v)}</b></button>`).join('')}</div>
+   <h4>링크 유형</h4><div class="tl">${links.map(([k, v]) => `<button disabled><span class="mono" style="font-size:12px">${k}</span><b>${fmt(v)}</b></button>`).join('')}</div>
+   <h4>액션</h4><div class="tl">${Object.entries(ACTIONS).map(([k, v]) => `<button disabled title="${esc(v.write)}"><span class="mono" style="font-size:12px">${k}</span></button>`).join('')}</div>`;
+  renderInspector();
+}
+function propsTable(o) { return `<table class="props">${Object.entries(o).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v == null ? 'null' : typeof v === 'number' ? fmt(v, Number.isInteger(v) ? 0 : 2) : Array.isArray(v) ? v.join(', ') : v)}</td></tr>`).join('')}</table>`; }
+function spark(vals, color) {
+  const w = 280, h = 46, ok = vals.filter(v => v != null); if (ok.length < 2) return '';
+  const mn = Math.min(0, ...ok), mx = Math.max(0, ...ok), y = v => h - 4 - (v - mn) / ((mx - mn) || 1) * (h - 8);
+  const d = vals.map((v, i) => v == null ? null : `${i / (vals.length - 1) * w},${y(v)}`).filter(Boolean).join(' L');
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:46px"><line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><path d="M${d}" fill="none" stroke="${color}" stroke-width="2"/><circle cx="${S.t / (T - 1) * w}" cy="${vals[S.t] == null ? -9 : y(vals[S.t])}" r="3.5" fill="${color}"/></svg>`;
+}
+function renderInspector() {
+  const key = S.exMode === 'ego' ? S.focus : (S.exSel ?? null);
+  if (!key) { $('#exRight').innerHTML = '<p class="mute">가맹점을 누르면 속성이 표시됩니다. 두 번 누르면 관계 탐색으로 이동합니다.</p>'; return; }
+  const ni = nodeInfo(key), [p, ...r] = key.split(':'), id = r.join(':');
+  let props = {}, extra = '', acts = [];
+  if (p === 'M') {
+    const mi = MIDX.get(id), m = MER[mi], s = mpsAt(mi);
+    props = {merchant_id: m.merchant_id, merchant_name: m.merchant_name, area_id: m.area_id, category_id: m.category_id, category_assignment: m.category_assignment, source_category_code: m.source_category_code, brand_id: m.brand_id, opened_date: m.opened, closed_date: m.closed};
+    if (s) Object.assign(props, {[`— 스냅샷 ${PER[S.t]}`]: '', lifecycle_stage: s.lifecycle_stage, is_same_store: s.is_same_store, sales_r3m_만원: s.sales_r3m, customers_r3m: s.customers_r3m, relative_sales_ratio: s.relative_sales_ratio, sales_excess_yoy: s.sales_excess_yoy, customer_excess_yoy: s.customer_excess_yoy, structural_pressure_idx: s.structural_pressure_idx, competition_pressure_idx: s.competition_pressure_idx, cross_shop_rate_competitor: s.cross_shop_rate_competitor, coshop_degree: s.coshop_degree, risk_level: s.risk_level + (S.notified.has(id) ? ' (통보됨)' : ''), risk_reasons: s.risk_reasons});
+    extra = `<h4>매출 초과 성장 (%p, 권역 대비)</h4>${spark(Array.from({length: T}, (_, k) => mpsAt(mi, k)?.sales_excess_yoy ?? null), 'var(--rose)')}<h4>경쟁 압력: 구조 → 관측 보정</h4>${spark(Array.from({length: T}, (_, k) => mpsAt(mi, k)?.competition_pressure_idx ?? null), 'var(--violet)')}`;
+    if (s && (s.risk_level === 'high_risk' || s.risk_level === 'watch') && !S.notified.has(id)) acts.push(['notifyRiskMerchant', {merchant: id, channel: '영업 담당'}]);
+  } else if (p === 'S') {
+    const a = ACS[SNAP.get(id)];
+    props = {snapshot_id: a.snapshot_id, category_level: a.category_level, market_regime: a.market_regime, regime_confidence: a.regime_confidence, nearest_regime: a.nearest_regime, regime_streak: a.regime_streak, active_store_count: a.active_store_count, same_store_count: a.same_store_count, density_pctl: a.density_pctl, ss_excess: a.ss_excess, demand_excess: a.demand_excess, customer_base_excess: a.customer_base_excess, multi_homing_excess: a.multi_homing_excess, baseline_scope: a.baseline_scope, insufficient_reasons: a.insufficient_reasons};
+    extra = `<div class="btns"><button class="btn sm" data-lin="${esc(a.area_id + '|' + a.category_id)}">상황판에서 계보 보기</button></div>`;
+    if (S.alerts.some(x => x.target === id && x.rule === 'Flag_OverCompetition_Zone' && x.status === 'NEW')) acts.push(['acknowledgeOverCompetitionZone', {snapshot: id}]);
+  } else if (p === 'C') {
+    const c = CAT[CIDX.get(id)]; props = {...c, master_relations: S.master.filter(x => x.a === id || x.b === id).map(x => `${x.a}–${x.b} ${x.rel} (${x.src})`)};
+    const ca = rows(D.cat_affinity).filter(x => x.t === S.t && (x.category_a === id || x.category_b === id) && x.parent_region_id === 'R1');
+    extra = ca.length ? `<h4>관측 친화도 R1 · ${PER[S.t]}</h4><table class="props">${ca.map(x => `<tr><td>${esc(x.category_a)}–${esc(x.category_b)}</td><td>동반 ${x.coshop_lift_cat} · 교차 ${x.alternation_lift_cat} → ${esc(x.suggested_relation)}</td></tr>`).join('')}</table>` : '';
+    arrived().filter(a => a.rule === 'Discover_Category_Relation' && a.status === 'NEW' && a.target.split('|').includes(id)).forEach(a => { const [x, y] = a.target.split('|'); acts.push(['updateCategoryRelation', {a: x, b: y, rel: a.d.suggested_relation, score: a.d.affinity_score_observed}]); });
+  } else if (p === 'B') {
+    props = BR[BIDX.get(id)] ?? {};
+    arrived().filter(a => a.rule === 'Detect_SameBrand_Cannibalization' && a.target === id && a.status === 'NEW').forEach(a => acts.push(['sendCannibalWarning', {brand: id, alert: a.id}]));
+  } else if (p === 'A') props = AREA[AIDX.get(id)];
+  else if (p === 'L') { const al = S.alerts.find(x => x.id === id); props = {id: al.id, rule: al.rule, period: PER[al.t], severity: al.sev, status: al.status, target: al.target, ...al.d}; }
+  else if (p === 'P') { const [mid, per] = id.split('__'); const s = mpsAt(MIDX.get(mid), PER.indexOf(per)); props = {snapshot_id: id, ...s, m: undefined}; delete props.m; }
+  $('#exRight').innerHTML = `<div class="mute">${esc(ni.type)}</div><div class="otitle">${esc(ni.label)}</div>${extra}<h4>속성</h4>${propsTable(props)}
+   <h4>실행 가능한 액션</h4>${acts.length ? `<div class="btns">${acts.map(([n, pr], i) => `<button class="btn sm pri" data-act="${i}">${esc(ACTIONS[n].label)}</button>`).join('')}</div>` : '<p class="mute">이 객체에 지금 실행할 액션이 없습니다.</p>'}`;
+  S._acts = acts;
+}
+function focusOn(k) { if (k === S.focus) return; S.hist.push(S.focus); S.focus = k; S.exMode = 'ego'; renderExplorer(); }
+
+/* ---------- 액션 모달 ---------- */
+function openActionDialog(name, params) {
+  const d = describe({name, params});
+  $('#dlgForm').innerHTML = `<h3 style="margin:0 0 6px">${esc(ACTIONS[name].label)}</h3><div class="mono" style="font-size:12px;color:var(--mute)">${esc(name)} · 쓰기: ${esc(ACTIONS[name].write)}</div>
+   <p style="margin:10px 0 4px">${esc(d.target)}</p><div class="diff">${d.diff.map(([x, y]) => `<div><span class="a">- ${esc(x)}</span><br><span class="b">+ ${esc(y)}</span></div>`).join('')}</div>
+   ${name === 'notifyRiskMerchant' ? `<label>통보 채널<select id="pCh"><option>영업 담당</option><option>가맹점주 앱 알림</option></select></label>` : ''}
+   ${name === 'updateCategoryRelation' ? `<label>관계 유형<select id="pRel"><option ${params.rel === 'COMPLEMENTARY' ? 'selected' : ''}>COMPLEMENTARY</option><option ${params.rel === 'SUBSTITUTE' ? 'selected' : ''}>SUBSTITUTE</option></select></label>` : ''}
+   <p class="mute">운영자가 직접 실행하면 즉시 반영되고 감사 로그에 남습니다.</p>
+   <div class="btns"><button class="btn pri" value="run">실행</button><button class="btn" value="cancel">취소</button></div>`;
+  const dlg = $('#dlg'); dlg.showModal();
+  dlg.onclose = () => { if (dlg.returnValue !== 'run') return; const pr = {...params}; if ($('#pCh')) pr.channel = $('#pCh').value; if ($('#pRel')) pr.rel = $('#pRel').value; requestAction(name, pr, 'operator'); };
+}
+
+/* ---------- 3. 에이전트 ---------- */
+const GLOSS = [
+  ['가게, 매장, 점포, 가맹점', 'Merchant'], ['상권', 'TradeArea'], ['업종 / 카페·커피', 'Category(CAFE)'], ['빵집·베이커리·제과', 'Category(BAKERY)'], ['디저트', 'Category(DESSERT)'], ['한식·밥집·식당', 'Category(KOREAN)'], ['편의점', 'Category(CONVENIENCE)'],
+  ['경쟁점, 경쟁 가게', 'COMPETES_WITH'], ['손님 겹치는, 고객 공유', 'SHARES_CUSTOMERS_WITH'], ['같이 가는, 보완 업종', 'COMPLEMENTARY_TO'], ['과열, 상태, 국면', 'AreaCategorySnapshot.market_regime'], ['자기잠식, 제살깎기', 'Detect_SameBrand_Cannibalization'], ['위험 가게', 'MerchantPeriodSnapshot.risk_level'], ['본사, 브랜드', 'Brand']
+];
+const CATSYN = [[/빵집|베이커리|제과/, 'BAKERY'], [/디저트/, 'DESSERT'], [/한식|밥집|식당/, 'KOREAN'], [/편의점/, 'CONVENIENCE'], [/카페|커피/, 'CAFE']];
+const CHIPS = ['A_OVER 상권 카페는 지금 과열이야? 판정 근거도 보여줘', 'M00068 가게 경쟁점이랑 손님 많이 겹치는 가게 알려줘', '빵집이랑 카페를 보완 업종으로 등록해줘', '메가샷 자기잠식 건, 본사에 경고 보내줘'];
+const callBlock = (fn, args, ret) => `<pre class="call">${esc(fn)}(${esc(Object.entries(args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', '))})\n→ ${esc(JSON.stringify(ret, null, 0).slice(0, 420))}</pre>`;
+function parseCats(q) { const out = []; let rest = q; for (const [re, c] of CATSYN) { const m = rest.match(re); if (m) { out.push({w: m[0], c, i: q.indexOf(m[0])}); rest = rest.replace(re, ''); } } return out.sort((a, b) => a.i - b.i); }
+function agent(q) {
+  const t = S.t, per = PER[t], norm = [], steps = [];
+  const mm = q.match(/M\d{5}/), am = q.match(/\b(A_[A-Z0-9]+|B_N\d\d)\b/i), cats = parseCats(q);
+  const brand = BR.find(b => q.includes(b.brand_name));
+  // 쓰기: 업종 관계 등록
+  if (/등록|추가|반영/.test(q) && cats.length >= 2) {
+    const rel = /대체|경쟁/.test(q) ? 'SUBSTITUTE' : 'COMPLEMENTARY';
+    cats.slice(0, 2).forEach(c => norm.push([`"${c.w}"`, `Category(${c.c})`])); norm.push([rel === 'COMPLEMENTARY' ? '"보완 업종"' : '"대체 업종"', rel === 'COMPLEMENTARY' ? 'COMPLEMENTARY_TO' : 'SUBSTITUTE']);
+    const [a, b] = [cats[0].c, cats[1].c].sort(), ex = masterRel(a, b);
+    const ca = rows(D.cat_affinity).filter(x => x.t === t && x.category_a === a && x.category_b === b && x.parent_region_id === 'R1')[0];
+    steps.push(['getCategoryAffinityObserved', {category_a: a, category_b: b, region: 'R1', period_key: per}, ca ? {n_pairs: ca.n_pairs, coshop_lift: ca.coshop_lift_cat, alternation_lift: ca.alternation_lift_cat, suggested: ca.suggested_relation} : null]);
+    steps.push(['getLinkedObjects', {object: `Category(${a})`, link: 'COMPLEMENTARY_TO'}, ex ? [ex] : []]);
+    if (ex) return {norm, steps, answer: `<p><b>${esc(catName(a))}–${esc(catName(b))}</b>는 이미 마스터에 <span class="mono">${esc(ex.rel)}</span>로 등록되어 있습니다 (출처 ${esc(ex.src)}). 새로 바꿀 것이 없습니다.</p>`};
+    const score = ca ? Math.round((1 - Math.exp(-Math.max(ca.coshop_lift_cat - 1, 0))) * 1000) / 1000 : 0.5;
+    const support = ca ? (rel === 'COMPLEMENTARY' ? ca.coshop_lift_cat >= 1.5 : ca.alternation_lift_cat >= 1.5) : false;
+    return {norm, steps, answer: `<p>관측 데이터${ca ? `(점포 쌍 ${ca.n_pairs}개, 같은 날 동반 이용 lift ${ca.coshop_lift_cat}, 다른 날 교차 이용 lift ${ca.alternation_lift_cat})` : ''}는 이 등록을 ${support ? '<b>뒷받침합니다</b>' : '<b>뒷받침하지 않습니다</b>. 그래도 요청하신 대로 액션을 만들었습니다'}.</p><p>마스터를 바꾸는 쓰기 액션이라 바로 실행하지 않고 승인 대기로 멈췄습니다.</p>`,
+      action: ['updateCategoryRelation', {a, b, rel, score}]};
+  }
+  // 쓰기: 자기잠식 경고
+  if (/자기잠식|제살/.test(q) && /경고|보내|알려|발송/.test(q)) {
+    const b = brand ?? BR.find(x => x.brand_id === 'BR_MEGA');
+    norm.push([`"${brand ? b.brand_name : '본사'}"`, `Brand(${b.brand_id})`], ['"자기잠식"', 'Detect_SameBrand_Cannibalization']);
+    const als = arrived().filter(a => a.rule === 'Detect_SameBrand_Cannibalization' && a.target === b.brand_id);
+    steps.push(['getAlerts', {rule: 'Detect_SameBrand_Cannibalization', target: b.brand_id, until: per}, als.map(a => ({id: a.id, period: PER[a.t], status: a.status, evidence: a.d.evidence_level}))]);
+    if (!als.length) return {norm, steps, answer: `<p>${per} 기준으로 ${esc(b.brand_name)}의 자기잠식 경보는 아직 없습니다. 개점 후 3개월 성과가 쌓여야 탐지됩니다 (샘플 데이터에서는 2026-05).</p>`};
+    const al = als[als.length - 1];
+    if (al.status !== 'NEW') return {norm, steps, answer: `<p>${al.id}는 이미 <b>${esc(al.status)}</b> 상태입니다.</p>`};
+    return {norm, steps, answer: `<p><b>${esc(b.brand_name)}</b> ${esc(al.d.incumbent_merchant_id)}(기존점)과 ${esc(al.d.new_merchant_id)}(${esc(al.d.new_opened_date)} 개점)의 거리는 ${al.d.distance_m}m로 보호 반경 ${al.d.protection_radius_m}m 안입니다. 기존점 매출은 상권 동일점포 대비 <b>${al.d.excess_decline_pp}%p</b> 더 떨어졌고, 기존 고객의 ${Math.round(al.d.migration_ratio * 100)}%가 신규점과 겹칩니다 → 증거 수준 <b>${esc(al.d.evidence_level)}</b>.</p><p>외부 발송 액션이라 승인 대기로 멈췄습니다.</p>`,
+      action: ['sendCannibalWarning', {brand: b.brand_id, alert: al.id}]};
+  }
+  // 가맹점 질의
+  if (mm) {
+    const id = mm[0], mi = MIDX.get(id);
+    if (mi == null) return {norm, steps, answer: `<p>${esc(id)} 가맹점을 찾지 못했습니다.</p>`};
+    const m = MER[mi], s = mpsAt(mi);
+    norm.push([`"${id}${/가게|매장|점포/.test(q) ? ' 가게' : ''}"`, `Merchant(${id})`]);
+    steps.push(['getMerchant', {merchant_id: id, period_key: per}, {name: m.merchant_name, category: m.category_id, lifecycle: s?.lifecycle_stage, risk: s?.risk_level, relative_sales_ratio: s?.relative_sales_ratio}]);
+    if (!s) return {norm, steps, answer: `<p>${esc(id)}는 ${per}에 영업 중이 아니거나 업종 미매핑 점포라 스냅샷이 없습니다.</p>`};
+    const comp = competitors(mi, t).sort((a, b) => b.competition_weight - a.competition_weight).slice(0, 5);
+    const sh = sharesFor(mi, t).sort((a, b) => b.overlap_lift - a.overlap_lift).slice(0, 5);
+    if (/경쟁/.test(q) || !/겹치|공유|손님/.test(q)) { norm.push(['"경쟁점"', 'COMPETES_WITH']); steps.push(['getLinkedObjects', {object: `Merchant(${id})`, link: 'COMPETES_WITH', as_of: monthEnd(per), top: 5}, comp.map(l => ({id: MER[l.other].merchant_id, d: l.distance_m, w: l.competition_weight}))]); }
+    if (/겹치|공유|손님/.test(q)) { norm.push(['"손님 많이 겹치는"', 'SHARES_CUSTOMERS_WITH (overlap_lift)']); steps.push(['getLinkedObjects', {object: `Merchant(${id})`, link: 'SHARES_CUSTOMERS_WITH', period_key: PER[shareT(t)], order: 'overlap_lift'}, sh.map(x => ({id: MER[x.other].merchant_id, lift: x.overlap_lift / 100, shared: x.shared_customers_r3m}))]); }
+    const tb = (head, rs) => `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rs.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+    let ans = `<p><b>${esc(m.merchant_name)}</b> (${esc(catName(m.category_id))}, ${s.lifecycle_stage}) · 위험 등급 <b>${esc(s.risk_level)}</b>, 상대 매출 ${fmt(s.relative_sales_ratio, 2)}.</p>`;
+    if (comp.length && steps.some(x => x[1].link === 'COMPETES_WITH')) ans += `<p>경쟁 가중치 상위 ${comp.length}곳 (${per} 말 유효 링크):</p>` + tb(['가맹점', '거리', '가중치', ''], comp.map(l => [`<span class="mono">${esc(MER[l.other].merchant_id)}</span> ${esc(MER[l.other].merchant_name.split(' ')[0])}`, `${l.distance_m}m`, fmt(l.competition_weight, 2), l.is_same_brand ? '동일 브랜드' : '']));
+    if (sh.length && steps.some(x => x[1].link === 'SHARES_CUSTOMERS_WITH')) ans += `<p>고객 공유 상위 ${sh.length}곳. 점포 규모로 생기는 우연한 겹침을 뺀 <b>lift</b>로 정렬했습니다 (1 = 무작위 기대치):</p>` + tb(['가맹점', 'lift', '같은 날 lift', '공유 고객'], sh.map(x => [`<span class="mono">${esc(MER[x.other].merchant_id)}</span> ${esc(catName(MER[x.other].category_id))}`, (x.overlap_lift / 100).toFixed(2), (x.same_day_lift / 100).toFixed(2), fmt(x.shared_customers_r3m)]));
+    return {norm, steps, answer: ans, focus: 'M:' + id};
+  }
+  // 국면 질의
+  if (am || /과열.*어디|어디.*과열/.test(q)) {
+    if (!am) {
+      norm.push(['"과열"', 'market_regime = OVER_COMPETITION']);
+      const xs = ACS.filter(a => a.t === t && a.market_regime === 'OVER_COMPETITION');
+      steps.push(['searchObjects', {type: 'AreaCategorySnapshot', where: {market_regime: 'OVER_COMPETITION', period_key: per}}, xs.map(a => ({id: a.snapshot_id, conf: a.regime_confidence, streak: a.regime_streak}))]);
+      return {norm, steps, answer: xs.length ? `<p>${per} 과열경쟁 판정 ${xs.length}곳: ${xs.map(a => `<b>${esc(a.area_id)} × ${esc(catName(a.category_id))}</b> (신뢰도 ${fmt(a.regime_confidence, 2)}, ${a.regime_streak}개월 연속)`).join(', ')}. 경보 기준(신뢰도 0.5 이상, 2개월 연속)을 넘는 곳만 경보가 나갑니다.</p>` : `<p>${per}에는 과열경쟁 판정이 없습니다${t < 14 ? ' (아직 이력 축적 기간)' : ''}.</p>`};
+    }
+    const area = am[0].toUpperCase(), cat = cats[0]?.c ?? 'CAFE';
+    norm.push([`"${am[0]} 상권"`, `TradeArea(${area})`], [`"${cats[0]?.w ?? '카페(기본)'}"`, `Category(${cat})`]);
+    if (/과열|상태|국면/.test(q)) norm.push(['"과열 / 상태"', 'AreaCategorySnapshot.market_regime']);
+    const a = acsAt(area, cat);
+    if (!a) return {norm, steps, answer: `<p>${esc(area)} 상권에는 ${esc(catName(cat))} 스냅샷이 없습니다.</p>`};
+    steps.push(['getAreaCategorySnapshot', {area_id: area, category_id: cat, period_key: per}, {regime: a.market_regime, confidence: a.regime_confidence, streak: a.regime_streak, nearest: a.nearest_regime}]);
+    if (a.trace?.g0) return {norm, steps, answer: `<p>${per} 기준 <b>${esc(area)} × ${esc(catName(cat))}</b>는 판정 불가입니다. 사유: <span class="mono">${esc(a.trace.g0.join(', '))}</span>. ${a.trace.g0.includes('history_months') ? '전년 동기 비교에 필요한 15개월 이력이 아직 없습니다.' : '점포 표본이 적습니다. 상황판의 중분류 롤업을 확인하세요.'}</p>`};
+    const ev = a.trace.ev.OVER_COMPETITION;
+    steps.push(['getRuleTrace', {snapshot_id: a.snapshot_id, regime: 'OVER_COMPETITION'}, {core: ev.u.map(c => [c[0], c[1], c[4]]), support: ev.s.map(c => [c[0], c[1], c[4]]), need: ev.need}]);
+    const mem = MPS.filter(r => r.t === t && MER[r.m].area_id === area && MER[r.m].category_id === cat);
+    const risky = mem.filter(r => r.risk_level === 'high_risk' || r.risk_level === 'watch');
+    steps.push(['getLinkedObjects', {object: a.snapshot_id, link: 'IN_MARKET_STATE', where: {risk_level: ['high_risk', 'watch']}}, {count: risky.length, of: mem.length}]);
+    const ok = ev.s.filter(c => c[4]).length;
+    const over = a.market_regime === 'OVER_COMPETITION';
+    return {norm, steps, focus: 'S:' + a.snapshot_id, answer: `<p>${per} 기준 <b>${esc(area)} × ${esc(catName(cat))}</b>는 ${pill(a.market_regime)}${a.regime_confidence != null ? ` (신뢰도 ${fmt(a.regime_confidence, 2)}, ${a.regime_streak}개월 연속)` : ''}입니다.</p>
+      <p>근거: 동일점포 매출 성장 ${sgn(a.same_store_sales_growth_yoy)}%로 권역 기준선 ${sgn(a.base_same_store_growth)}%보다 <b>${sgn(a.ss_excess)}%p</b>. 과열 보조 신호 ${ok}/${ev.s.length}개 충족 (필요 ${ev.need}개)${over ? `: 고객 기반 ${sgn(a.customer_base_excess)}%p, 복수 점포 이용 ${sgn(a.multi_homing_excess)}%p — 손님은 늘지 않고 같은 손님을 여러 점포가 나눠 갖고 있습니다` : ''}.</p>
+      <p>소속 점포 ${mem.length}곳 중 위험·주의 ${risky.length}곳.</p>`};
+  }
+  if (/위험/.test(q)) {
+    norm.push(['"위험 가게"', 'MerchantPeriodSnapshot.risk_level']);
+    const xs = MPS.filter(r => r.t === t && (r.risk_level === 'high_risk' || r.risk_level === 'watch'));
+    steps.push(['searchObjects', {type: 'MerchantPeriodSnapshot', where: {risk_level: ['high_risk', 'watch'], period_key: per}}, {count: xs.length}]);
+    return {norm, steps, answer: `<p>${per} 위험·주의 점포 ${xs.length}곳${xs.length ? ': ' + xs.slice(0, 8).map(r => `<span class="mono">${esc(MER[r.m].merchant_id)}</span>(${r.risk_level === 'high_risk' ? '고위험' : '주의'})`).join(', ') : ''}. 개업 6개월 미만 점포는 평가하지 않습니다.</p>`};
+  }
+  return {norm, steps, answer: `<p>질문을 온톨로지 객체로 정규화하지 못했습니다. 상권 ID(A_OVER 등), 가맹점 ID(M00068 등), 업종 이름, 브랜드 이름 중 하나를 넣어 주세요.</p>`};
+}
+function paintHitl(el, a) {
+  el.className = 'hitl' + (a.status === 'APPROVED' ? ' done' : a.status === 'REJECTED' ? ' rej' : '');
+  el.querySelector('.st').textContent = {PENDING_APPROVAL: '⏸ 일시 정지 · PENDING_APPROVAL', APPROVED: '✓ 승인되어 실행됨 · 상황판·탐색기에 반영', REJECTED: '거절됨 · 변경 없음'}[a.status];
+  el.querySelector('.btns').hidden = a.status !== 'PENDING_APPROVAL';
+  const fb = el.querySelector('.fb'); fb.textContent = a.status === 'APPROVED' ? (a.name === 'updateCategoryRelation' ? '업종 관계 마스터에 링크가 추가되었습니다. 탐색기에서 업종 노드를 보면 실선 COMPLEMENTARY_TO가 보이고, 발견 경보는 RESOLVED로 바뀌었습니다.' : '경보 상태가 SENT로 바뀌었고 감사 로그에 기록되었습니다.') : '';
+}
+async function ask(q) {
+  if (!q.trim()) return;
+  const box = $('#msgs');
+  box.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(q)}</div>`);
+  const r = agent(q), bot = document.createElement('div'); bot.className = 'msg bot'; box.appendChild(bot);
+  const wait = ms => reduce ? Promise.resolve() : new Promise(res => setTimeout(res, ms));
+  const add = h => { bot.insertAdjacentHTML('beforeend', h); box.scrollTop = box.scrollHeight; };
+  await wait(250);
+  add(`<details class="stepc" open><summary><b>STEP 1</b> 용어 정규화</summary><div class="in"><div class="norm">${r.norm.length ? r.norm.map(([a, b]) => `<span>${esc(a)} → <b>${esc(b)}</b></span>`).join('') : '<span>정규화된 용어 없음</span>'}</div></div></details>`);
+  await wait(400);
+  if (r.steps.length) add(`<details class="stepc" open><summary><b>STEP 2</b> 함수 호출 ${r.steps.length}건 · 온톨로지 조회</summary><div class="in">${r.steps.map(([f, a, ret]) => callBlock(f, a, ret)).join('')}</div></details>`);
+  await wait(450);
+  add(`<details class="stepc"><summary><b>STEP 3</b> 반환된 객체만으로 답변 생성</summary><div class="in mute">추측 없이 STEP 2의 반환값에 있는 수치만 사용했습니다.</div></details>`);
+  add(`<div class="bubble">${r.answer}${r.focus ? `<div class="btns"><button class="btn sm" data-go="${esc(r.focus)}">탐색기에서 보기</button></div>` : ''}</div>`);
+  if (r.action) {
+    const a = requestAction(r.action[0], r.action[1], 'agent'), d = describe(a);
+    add(`<div class="hitl" data-hitl="${a.id}"><div class="st"></div><div style="margin:4px 0"><b class="mono">${esc(a.name)}</b> · ${a.id}</div><div style="font-size:13px">대상 객체: ${esc(d.target)}</div><div class="diff">${d.diff.map(([x, y]) => `<div><span class="a">- ${esc(x)}</span><br><span class="b">+ ${esc(y)}</span></div>`).join('')}</div><div class="btns"><button class="btn pri" data-ok="${a.id}">승인 및 실행</button><button class="btn dan" data-no="${a.id}">거절</button></div><div class="fb mute" style="margin-top:6px"></div></div>`);
+    paintHitl(bot.querySelector(`[data-hitl="${a.id}"]`), a);
+  }
+}
+
+/* ---------- 4. 스키마 ---------- */
+function renderSchema() {
+  const f = D.flow[S.t];
+  const obj = [['TradeArea', '상권', AREA.length], ['Category', '분석 업종 (대·중·소분류)', CAT.length], ['Brand', '브랜드·보호 반경', BR.length], ['Merchant', '가맹점 (원천 코드·매핑 방식)', MER.length], ['MerchantPeriodSnapshot', '가맹점 월 상태·위험 등급', f.obj.mps], ['AreaCategorySnapshot', '상권×업종 국면 (소분류+롤업)', f.obj.acs]];
+  $('#tObj').innerHTML = `<tr><th>객체</th><th>의미</th><th>${PER[S.t]}</th></tr>` + obj.map(([a, b, c]) => `<tr><td class="mono">${a}</td><td>${b}</td><td class="mono">${fmt(c)}</td></tr>`).join('');
+  const lk = [['LOCATED_IN', 'Merchant → TradeArea', '유효기간'], ['BELONGS_TO_CATEGORY', 'Merchant → Category', '원천 코드·매핑 방식'], ['OPERATES_UNDER', 'Merchant → Brand', '유효기간'], ['COMPETES_WITH', 'Merchant ↔ Merchant', 'SCD2, 경쟁 가중치'], ['SYNERGIZES_WITH', 'Merchant ↔ Merchant', 'SCD2, 시너지 가중치'], ['SHARES_CUSTOMERS_WITH', 'Merchant ↔ Merchant', '기간 단위, lift'], ['COMPLEMENTARY_TO', 'Category ↔ Category', '마스터 + 관측 점수'], ['IN_MARKET_STATE', 'MPS → ACS', '소분류·롤업'], ['HAS_MARKET_STATE', 'TradeArea → ACS', '국면'], ['OBSERVES_CATEGORY', 'ACS → Category', '롤업은 소분류 전체']];
+  $('#tLink').innerHTML = `<tr><th>링크</th><th>방향</th><th>성격</th></tr>` + lk.map(r => `<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  const ac = [['Flag_OverCompetition_Zone', '규칙 5.1', '경보 + 소속 점포 위험 등급'], ['Detect_SameBrand_Cannibalization', '규칙 5.2', '경보 + 증거 수준'], ['Identify_Agglomeration_Anchor', '규칙 5.3', '앵커 후보'], ['Discover_Category_Relation', '규칙 5.4', '마스터 갱신 후보'], ...Object.entries(ACTIONS).map(([k, v]) => [k, '쓰기 액션', v.write + ' · 에이전트 호출 시 승인 필요'])];
+  $('#tAct').innerHTML = `<tr><th>이름</th><th>종류</th><th>효과</th></tr>` + ac.map(r => `<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${esc(r[2])}</td></tr>`).join('');
+  const c = D.meta.config;
+  $('#tree').innerHTML = [['G0', 'INSUFFICIENT_DATA', `점포 < ${c.MIN_STORES}, 동일점포 < ${c.MIN_SAME_STORES}, 이력 < ${c.MIN_HISTORY_MONTHS}개월, 기준선 없음 중 하나`],
+    ['G1', 'OVER_COMPETITION', `(순증 > 0 또는 밀도 상위 ${Math.round((1 - c.DENSITY_HIGH_PCTL) * 100)}%) AND ss_excess ≤ ${c.SS_DECLINE_TH} AND 보조 신호 5개 중 ${c.OVER_MIN_SUPPORT_WITH_CUSTOMER}개 (고객 데이터 없으면 3개 중 ${c.OVER_MIN_SUPPORT_SIGNALS}개)`],
+    ['G2', 'EMERGING_UNDER_SUPPLIED', `밀도 하위 ${Math.round(c.DENSITY_LOW_PCTL * 100)}% AND demand_excess ≥ ${c.DEMAND_EMERGING_TH} AND ss_excess ≥ ${c.SS_EMERGING_TH}`],
+    ['G3', 'AGGLOMERATION_SYNERGY', '순증 > 0 AND ss_excess ≥ 0 AND demand_excess > 0 AND closure_excess ≤ 0 AND customer_base_excess > 0'],
+    ['G4', 'SATURATED_STAGNANT', `순증 ≤ 0 AND ${c.SS_DECLINE_TH} < ss_excess < 0 AND (유동인구·수요·고객 기반 중 하나 정체)`],
+    ['G5', 'TRANSITIONAL', '위 어느 것도 아님. 가장 가까운 국면을 함께 기록']].map(([g, r, d]) => `<div><span class="mono">${g}</span><span>${RG[r] ? pill(r) : r}</span><p>${esc(d)}</p></div>`).join('');
+  $('#arch').innerHTML = [['원천 데이터 (합성)', 'scripts: src/generate_sample_data.py — 상권 16곳, 가맹점 464곳, 21개월. 업종코드·고객·쌍 공유 고객 포함'], ['중간 집계', 'src/compute_metrics.py, src/customer_overlap.py — 생애주기, 동일점포, 권역 기준선, lift'], ['온톨로지 빌드·규칙', 'src/build_ontology.py — 객체 6종, 링크 13종, 규칙 4종'], ['내보내기', 'scripts/export_dashboard_data.py → dashboard/data.json (이 화면의 데이터)'], ['앱', '브라우저 메모리의 단일 상태를 네 화면이 공유. 액션은 이 상태를 바꾸고 감사 로그에 남김']].map(([h, d], i) => `<div class="step"><span class="no">${i + 1}</span><div><h4>${h}</h4><div class="bd mono" style="font-size:12px">${esc(d)}</div></div></div>`).join('');
+}
+
+/* ---------- 라우팅·이벤트 ---------- */
+function renderAll(pulse) {
+  renderKpis(); renderQueue();
+  if (S.view === 'flow') { paintFlow(pulse); renderBoard(); renderLineage(); renderFeed(); }
+  if (S.view === 'explorer') renderExplorer();
+  if (S.view === 'schema') renderSchema();
+}
+function route() {
+  const v = (location.hash || '#flow').slice(1); S.view = ['flow', 'explorer', 'agent', 'schema'].includes(v) ? v : 'flow';
+  document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + S.view));
+  document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  renderAll();
+}
+function bind() {
+  window.addEventListener('hashchange', route);
+  $('#ckR').max = T - 1;
+  $('#ckR').addEventListener('input', e => { play(false); setT(+e.target.value); });
+  $('#ckPlay').addEventListener('click', () => { if (!S.playing && S.t >= T - 1) setT(0); play(!S.playing); });
+  $('#ckSpd').addEventListener('change', e => { S.speed = +e.target.value; if (S.playing) play(true); });
+  $('#board').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; S.selAcs = b.dataset.k; renderBoard(); renderLineage(); paintFlow(); });
+  document.addEventListener('click', e => {
+    const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]'), go = e.target.closest('[data-go]'), ack = e.target.closest('[data-ack]'), lin = e.target.closest('[data-lin]'), act = e.target.closest('[data-act]');
+    if (ok) decide(ok.dataset.ok, true); if (no) decide(no.dataset.no, false);
+    if (go) { S.exMode = 'ego'; S.hist.push(S.focus); S.focus = go.dataset.go; location.hash = '#explorer'; if (S.view === 'explorer') renderExplorer(); }
+    if (ack) openActionDialog('acknowledgeOverCompetitionZone', {snapshot: ack.dataset.ack});
+    if (lin) { S.selAcs = lin.dataset.lin; location.hash = '#flow'; }
+    if (act) { const [n, p] = S._acts[+act.dataset.act]; openActionDialog(n, p); }
+  });
+  const svg = $('#gsvg');
+  svg.addEventListener('click', e => { const g = e.target.closest('.gnode'); if (!g) return; if (S.exMode === 'ego') focusOn(g.dataset.k); else { S.exSel = g.dataset.k; renderAreaNet(); renderInspector(); } });
+  svg.addEventListener('dblclick', e => { const g = e.target.closest('.gnode'); if (g && S.exMode === 'area') focusOn(g.dataset.k); });
+  svg.addEventListener('keydown', e => { const g = e.target.closest('.gnode'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); focusOn(g.dataset.k); } });
+  svg.addEventListener('mousemove', e => { const g = e.target.closest('.gnode[data-tip]'), tip = $('#tip'); if (!g) { tip.style.display = 'none'; return; } const [n, id, rk, rs, lc] = g.dataset.tip.split('|'); const cb = $('#canvas').getBoundingClientRect(); tip.innerHTML = `<b>${esc(n)}</b><br><span class="mono">${esc(id)}</span> · ${esc(lc)}<br>위험 ${esc(rk)} · 상대 매출 ${esc(rs ? (+rs).toFixed(2) : '–')}`; tip.style.display = 'block'; tip.style.left = Math.min(cb.width - 270, e.clientX - cb.left + 12) + 'px'; tip.style.top = (e.clientY - cb.top + 12) + 'px'; });
+  svg.addEventListener('mouseleave', () => $('#tip').style.display = 'none');
+  $('#mEgo').addEventListener('click', () => { S.exMode = 'ego'; renderExplorer(); });
+  $('#mArea').addEventListener('click', () => { S.exMode = 'area'; renderExplorer(); });
+  $('#exArea').innerHTML = AREA.map(a => `<option value="${esc(a.area_id)}">${esc(a.area_id)} · ${esc(a.area_name)}</option>`).join('');
+  $('#exArea').value = S.exArea;
+  $('#exArea').addEventListener('change', e => { S.exArea = e.target.value; S.exSel = null; renderExplorer(); });
+  ['#tgC', '#tgS', '#tgH'].forEach(s => $(s).addEventListener('change', renderAreaNet));
+  $('#exBack').addEventListener('click', () => { const k = S.hist.pop(); if (k) { S.focus = k; renderExplorer(); } });
+  $('#exLeft').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.stopPropagation(); S.hist.push(S.focus); S.focus = g.dataset.go; S.exMode = 'ego'; renderExplorer(); } const ty = e.target.closest('[data-type]'); if (ty) { const map = {Merchant: 'M:M00068', TradeArea: 'A:A_OVER', Category: 'C:CAFE', Brand: 'B:BR_MEGA', MerchantPeriodSnapshot: `P:M00068__${PER[S.t]}`, AreaCategorySnapshot: `S:A_OVER__CAFE__${PER[S.t]}`}; focusOn(map[ty.dataset.type]); } }, true);
+  const ro = new ResizeObserver(() => { if (S.view === 'explorer') (S.exMode === 'ego' ? renderEgo : renderAreaNet)(); }); ro.observe($('#canvas'));
+  $('#chips').innerHTML = CHIPS.map(c => `<button type="button">${esc(c)}</button>`).join('');
+  $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
+  $('#ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value; $('#q').value = ''; ask(q); });
+  $('#glossary').innerHTML = `<table class="props">${GLOSS.map(([a, b]) => `<tr><td style="font-family:inherit;color:inherit">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`;
+  $('#msgs').innerHTML = `<div class="msg bot"><div class="bubble"><p>상권·가맹점·업종 온톨로지에 연결된 에이전트입니다. 기준월은 왼쪽 시계를 따릅니다. 아래 추천 질문을 누르거나 직접 물어보세요.</p></div></div>`;
+}
+
+load().then(d => {
+  D = d; index(); buildFlow(); renderLegend(); bind();
+  $('#loading').remove();
+  for (let k = 0; k <= S.t; k++) for (const a of ACS) if (a.t === k) S.prevRegime.set(`${a.area_id}|${a.category_id}`, a.market_regime);
+  log('ingest', `파이프라인 시작: ${PER[0]}~${PER[S.t]} 적재분 로드 (합성 데이터, seed ${D.meta.seed})`, 'var(--slate)');
+  $('#ckP').textContent = PER[S.t]; $('#ckR').value = S.t;
+  route(); play(!reduce);
+}).catch(err => { $('#loading').innerHTML = `<div>데이터를 불러오지 못했습니다: <span class="mono">${esc(err.message)}</span></div>`; });
+}
+</script>
+</body>
+</html>
