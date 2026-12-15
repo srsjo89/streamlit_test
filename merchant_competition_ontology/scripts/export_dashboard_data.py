@@ -43,28 +43,43 @@ def columnar(df: pd.DataFrame, cols: list[str], nd: dict | None = None) -> dict:
     return {c: [_v(x, nd.get(c, 2)) for x in df[c].tolist()] for c in cols}
 
 
+COND_DEFS: dict[str, list] = {}  # regime → 조건 정의(이름·연산자·임계값). 값만 행마다 싣는다
+
+
 def _compact_trace(trace_json: str) -> dict | None:
+    """판정 트레이스를 값·충족 여부만 남겨 줄인다. 조건 정의는 COND_DEFS 로 한 번만 내보낸다."""
     tr = json.loads(trace_json)
     if "evaluations" not in tr:
         return {"g0": tr.get("insufficient", [])}
 
-    def conds(units):
-        out = []
-        for u in units:
+    def r1(v):
+        return None if v is None else round(v, 1)
+
+    def pack(regime, key, units):
+        defs = COND_DEFS.setdefault(f"{regime}.{key}", [])
+        vals = []
+        for i, u in enumerate(units):
             if u.get("op") == "ANY":
-                out.append([u["name"], None, "ANY", None, u["ok"],
-                            [[a["name"], a["value"], a["op"], a["threshold"], a["ok"]] for a in u["alternatives"]]])
+                alts = u["alternatives"]
+                d = [u["name"], "ANY", None, [[x["name"], x["op"], x["threshold"]] for x in alts]]
+                vals.append([None, int(u["ok"]), [[r1(x["value"]), int(x["ok"])] for x in alts]])
             else:
-                out.append([u["name"], u["value"], u["op"], u["threshold"], u["ok"]])
-        return out
+                d = [u["name"], u["op"], u["threshold"]]
+                vals.append([r1(u["value"]), int(u["ok"])])
+            if i >= len(defs):
+                defs.append(d)
+            elif d[1] == "ANY" and len(d[3]) > len(defs[i][3]):
+                defs[i] = d
+        return vals
 
     ev = tr["evaluations"]
-    res = {k: {"m": v["match"], "u": conds(v["units"])} for k, v in ev.items()}
-    o = ev["OVER_COMPETITION"]
-    res["OVER_COMPETITION"]["s"] = conds(o["support"])
-    res["OVER_COMPETITION"]["need"] = o["support_required"]
-    return {"ev": res, "df": tr["data_factor"], "cf": tr["customer_factor"],
-            "nf": tr.get("nearest_fractions")}
+    out = {"m": [int(ev[r]["match"]) for r in ("OVER_COMPETITION", "EMERGING_UNDER_SUPPLIED",
+                                                "AGGLOMERATION_SYNERGY", "SATURATED_STAGNANT")],
+           "u": {r: pack(r, "u", v["units"]) for r, v in ev.items()},
+           "s": pack("OVER_COMPETITION", "s", ev["OVER_COMPETITION"]["support"]),
+           "need": ev["OVER_COMPETITION"]["support_required"],
+           "df": tr["data_factor"], "cf": tr["customer_factor"]}
+    return out
 
 
 def main() -> None:
@@ -102,18 +117,25 @@ def main() -> None:
                 "ss_excess", "demand_excess", "closure_excess", "ticket_excess", "customer_base_excess",
                 "multi_homing_excess", "market_regime", "regime_confidence", "nearest_regime", "regime_streak",
                 "insufficient_reasons", "trace"]
-    acs_out = columnar(acs, acs_cols, {"density_pctl": 3, "net_store_growth_12m": 3, "regime_confidence": 3})
+    nd = {c: 1 for c in acs_cols}
+    nd.update({"density_pctl": 2, "net_store_growth_12m": 3, "regime_confidence": 2, "unique_customers_r3m": 0})
+    acs_out = columnar(acs, acs_cols, nd)
 
     mps = O["MerchantPeriodSnapshot"].copy()
     mps["m"] = mps["merchant_id"].map(midx)
-    mps_cols = ["m", "t", "sales_r3m", "customers_r3m", "lifecycle_stage", "is_same_store", "relative_sales_ratio",
-                "sales_growth_yoy", "sales_excess_yoy", "customer_growth_yoy", "customer_excess_yoy",
-                "structural_pressure_idx", "competition_pressure_idx", "complement_synergy_idx",
-                "competitor_count_300m", "synergy_degree", "coshop_degree", "cross_shop_rate_competitor",
-                "cross_shop_rate_complement", "effective_price_tier", "risk_level", "risk_reasons"]
+    # 상황판이 쓰는 열만, 문자열은 코드로 (lc: 0=RAMP_UP 1=MATURE, rk: RISK_CODES 인덱스)
+    mps_cols = ["m", "t", "sales_r3m", "customers_r3m", "lc", "ss", "relative_sales_ratio", "sales_excess_yoy",
+                "customer_excess_yoy", "structural_pressure_idx", "competition_pressure_idx", "coshop_degree",
+                "cross_shop_rate_competitor", "rk", "risk_reasons"]
+    risk_codes = ["not_evaluated", "normal", "watch", "high_risk"]
     mps["sales_r3m"] = (mps["sales_r3m"] / 1e4).round(0)  # 만원
-    mps_out = columnar(mps, mps_cols, {"relative_sales_ratio": 3, "cross_shop_rate_competitor": 3,
-                                        "cross_shop_rate_complement": 3, "sales_r3m": 0, "customers_r3m": 0})
+    mps["lc"] = (mps["lifecycle_stage"] == "MATURE").astype(int)
+    mps["ss"] = mps["is_same_store"].astype(int)
+    mps["rk"] = mps["risk_level"].map(risk_codes.index)
+    mps["risk_reasons"] = mps["risk_reasons"].map(lambda v: ",".join(v) if v else None)
+    for c in ("sales_excess_yoy", "customer_excess_yoy", "structural_pressure_idx", "competition_pressure_idx"):
+        mps[c] = mps[c].round(1)
+    mps_out = columnar(mps, mps_cols, {"sales_r3m": 0, "customers_r3m": 0})
 
     # ---- 링크 --------------------------------------------------------------
     def pair_links(df, extra):
@@ -124,23 +146,28 @@ def main() -> None:
         d["to"] = d["valid_to"].map(lambda x: None if pd.isna(x) else _v(pd.Timestamp(x)))
         return columnar(d, ["i", "j", "from", "to", "distance_m", *extra], {"distance_m": 0})
 
-    comp = pair_links(L["COMPETES_WITH"], ["competition_weight", "is_cannibal_candidate", "is_same_brand",
-                                           "category_pair_relation"])
-    syn = pair_links(L["SYNERGIZES_WITH"], ["synergy_weight"])
+    cw = L["COMPETES_WITH"].assign(cannibal=lambda d: d["is_cannibal_candidate"].astype(int),
+                                   same_brand=lambda d: d["is_same_brand"].astype(int),
+                                   competition_weight=lambda d: d["competition_weight"].round(2))
+    comp = pair_links(cw, ["competition_weight", "cannibal", "same_brand"])
+    syn = pair_links(L["SYNERGIZES_WITH"].assign(synergy_weight=lambda d: d["synergy_weight"].round(2)),
+                     ["synergy_weight"])
     sh = L["SHARES_CUSTOMERS_WITH"].merge(months[["period_key", "t"]], on="period_key")
-    # 용량 절감: 신호가 있는 쌍만, 판정 구간(t>=14)은 매월, 그 이전은 분기 말 월만
-    keep_t = sh["t"].ge(14) | sh["t"].isin([2, 5, 8, 11])
-    sh = sh[keep_t & ((sh["overlap_lift"] >= 1.5) | (sh["same_day_lift"] >= C.COSHOP_LIFT_TH))].copy()
+    # 용량 절감: 신호가 뚜렷한 쌍만, 판정 구간(t >= 11)의 분기 말 월(t % 3 == 2)과 마지막 달만 싣는다.
+    # 상황판은 기준월 이전의 가장 가까운 수록 월을 쓴다.
+    keep_t = (sh["t"].mod(3).eq(2) & sh["t"].ge(11)) | sh["t"].eq(T - 1)
+    sh = sh[keep_t & ((sh["overlap_lift"] >= 2.0) | (sh["same_day_lift"] >= C.COSHOP_LIFT_TH))].copy()
     sh["i"] = sh["source_id"].map(midx)
     sh["j"] = sh["target_id"].map(midx)
     pairs_sh = sh.drop_duplicates("pair_key")[["pair_key", "i", "j", "category_pair_relation", "has_structural_link"]]
     pidx = {k: n for n, k in enumerate(pairs_sh["pair_key"])}
     sh["p"] = sh["pair_key"].map(pidx)
-    for c in ("overlap_lift", "same_day_lift", "nonsame_day_lift"):
+    for c in ("overlap_lift", "same_day_lift"):
         sh[c] = (sh[c] * 100).round().astype("Int64")
-    shares = {"pairs": columnar(pairs_sh, ["i", "j", "category_pair_relation", "has_structural_link"]),
-              "rows": columnar(sh, ["p", "t", "shared_customers_r3m", "overlap_lift", "same_day_lift",
-                                    "nonsame_day_lift"], {"shared_customers_r3m": 0})}
+    pairs_sh = pairs_sh.assign(struct=pairs_sh["has_structural_link"].astype(int))
+    shares = {"pairs": columnar(pairs_sh, ["i", "j", "category_pair_relation", "struct"]),
+              "rows": columnar(sh, ["p", "t", "shared_customers_r3m", "overlap_lift", "same_day_lift"],
+                             {"shared_customers_r3m": 0})}
 
     sub = raw_in["raw_category_affinity"]
     master_rel = [{"a": r.source_category_id, "b": r.target_category_id, "rel": r.relation_type,
@@ -186,7 +213,7 @@ def main() -> None:
         })
 
     data = {
-        "meta": {"seed": args.seed, "periods": months["period_key"].tolist(), "raw_rows": raw_rows,
+        "meta": {"seed": args.seed, "cond_defs": COND_DEFS, "risk_codes": risk_codes, "periods": months["period_key"].tolist(), "raw_rows": raw_rows,
                  "quality": onto.quality,
                  "config": {k: getattr(C, k) for k in dir(C) if k.isupper() and isinstance(getattr(C, k), (int, float))}},
         "areas": columnar(areas, ["area_id", "area_name", "area_type", "parent_region_id", "lat", "lon", "area_sqkm"],

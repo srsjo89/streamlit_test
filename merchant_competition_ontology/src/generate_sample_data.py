@@ -1,12 +1,19 @@
 """목업 데이터 생성기 (설계서 v1.2 §2 스키마).
 
-시나리오 (기본 데이터셋, 2025-01 ~ 2026-09, 21개월):
-  - A_AGG  : 카페 집적 시너지 (수요·고유 고객 성장 + 다수 진입, 잠식 없음)
-  - A_OVER : 카페 과열경쟁 (수요·고유 고객 정체 + 다수 진입, 같은 고객을 나눠 가짐, 객단가 하락, 폐업 증가)
-  - A_SAT  : 카페 포화 정체 (진입 정지, 완만한 위축, 유동인구 감소)
-  - A_EMG  : 카페 성장/공급부족 (저밀도, 수요 급성장)
-  - A_N01~ : 중립 상권 (권역 기준선 역할). A_N01 에는 동일 브랜드 자기잠식 이벤트 포함
-  - B_N01~ : 비교 상권이 부족한 두 번째 권역 (전국 area_type 기준선 폴백 확인용)
+시나리오 (기본 데이터셋, 2023-12 ~ 2026-11, 36개월, 3개 권역 25개 상권):
+  권역 R1
+  - A_AGG   : 카페·한식 집적 시너지 (수요·고유 고객 성장 + 다수 진입, 잠식 없음)
+  - A_OVER  : 카페 과열경쟁 (고유 고객 정체 + 다수 진입, 같은 고객을 나눠 가짐, 객단가 하락, 폐업 증가)
+  - A_SAT   : 카페·한식·편의점 포화 정체 (진입 정지, 완만한 위축, 유동인구 감소)
+  - A_EMG   : 카페·한식 성장/공급부족 (저밀도, 수요 급성장). 디저트·베이커리는 표본 부족 → 롤업
+  - A_SHIFT : 국면 전환. 2025-06(t=18)까지 카페 집적, 이후 고객 성장이 멈추고 진입이 이어져 과열
+  - A_DES   : 디저트 과열경쟁
+  - A_N01~10: 중립 상권 (권역 기준선). A_N01 동일 브랜드 자기잠식, A_N08~10 은 디저트·베이커리 소수
+  권역 R2
+  - B_OVER  : 한식 과열경쟁 / B_AGG : 한식·카페·베이커리 집적 / B_SAT : 편의점 포화 / B_EMG : 편의점 성장
+  - B_N01~04: 중립 상권. B_N02 편의점 자기잠식(약한 잠식)
+  권역 R3
+  - C_N01~02: 비교 상권이 둘뿐이라 전국 area_type 기준선으로 폴백
 
 업종 (v1.2):
   - 마스터에 없는 '숨은 관계'를 고객 공유로만 드러나게 심어 둔다.
@@ -35,8 +42,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DEFAULT_START = "2025-01"
-DEFAULT_MONTHS = 21
+DEFAULT_START = "2023-12"
+DEFAULT_MONTHS = 36
 H0 = 1.35
 UNMAPPED_SIM = "X_UNMAPPED"
 
@@ -135,6 +142,28 @@ class CatSpec:
     vpc_trend: float = 0.0               # 점포당 1인 방문 횟수 추세 (음수 → 고객이 여러 점포로 분산)
     inflow_share: float = 0.25           # 외부 신규 유입 고객 비중
     complement_boost: float = 1.0        # 보완 업종 동반 이용 강도
+    phase_t: int | None = None           # 이 달부터 phase 의 값으로 추세가 바뀐다 (국면 전환 시나리오)
+    phase: dict = field(default_factory=dict)
+
+    def series(self, name: str, months: int) -> np.ndarray:
+        """월별 파라미터 값. customer_trend 가 None 이면 trend 를 따른다."""
+        base = getattr(self, name)
+        if name == "customer_trend" and base is None:
+            base = self.trend
+        out = np.full(months, float(base))
+        if self.phase_t is not None:
+            alt = self.phase.get(name)
+            if alt is None and name == "customer_trend" and "trend" in self.phase and self.customer_trend is None:
+                alt = self.phase["trend"]
+            if alt is not None:
+                out[self.phase_t:] = float(alt)
+        return out
+
+
+def _cum_growth(rate: np.ndarray) -> np.ndarray:
+    """월별 연율 → t=0 기준 누적 배수. 상수 r 이면 (1+r)^(t/12) 와 같다."""
+    step = (1 + rate) ** (1 / 12)
+    return np.concatenate([[1.0], np.cumprod(step[1:])])
 
 
 @dataclass
@@ -164,6 +193,10 @@ class CannibalEvent:
 
 
 def default_area_specs(seed: int = 7, months: int = DEFAULT_MONTHS) -> tuple[list[AreaSpec], list[CannibalEvent]]:
+    """기본 시나리오. 3개 권역, 25개 상권, 36개월.
+
+    판정에는 이력 15개월이 필요하므로 t=14(2025-02)부터 22개월 동안 국면이 나온다.
+    """
     rng = np.random.default_rng(seed)
     last = months - 1
     specs: list[AreaSpec] = []
@@ -171,67 +204,131 @@ def default_area_specs(seed: int = 7, months: int = DEFAULT_MONTHS) -> tuple[lis
     def pos(i: int, region_lat: float) -> tuple[float, float]:
         return region_lat + (i // 5) * 0.03, 127.00 + (i % 5) * 0.035
 
-    def extras(**over) -> dict[str, CatSpec]:
+    def n(lo: int, hi: int) -> int:
+        return int(rng.integers(lo, hi + 1))
+
+    def every(start: int, step: int, stop: int | None = None) -> list[int]:
+        return list(range(start, (stop if stop is not None else last) + 1, step))
+
+    def extras(small: bool = False, **over) -> dict[str, CatSpec]:
+        lo, hi = (2, 3) if small else (5, 8)
         base = {
-            "DESSERT": CatSpec(int(rng.integers(2, 4))),
-            "BAKERY": CatSpec(int(rng.integers(2, 4))),
-            "CONVENIENCE": CatSpec(int(rng.integers(2, 4)), trend=0.02),
+            "DESSERT": CatSpec(n(lo, hi), entries=[n(4, last)] if not small else []),
+            "BAKERY": CatSpec(n(lo, hi)),
+            "CONVENIENCE": CatSpec(n(lo, hi), trend=0.02),
         }
         base.update(over)
         return base
 
-    lat, lon = pos(0, 37.50)
-    specs.append(AreaSpec("A_AGG", "먹자골목 집적상권", "commercial_core", "R1", lat, lon, {
-        "CAFE": CatSpec(18, trend=0.08, elasticity=0.0, entries=list(range(4, last + 1, 2)),
+    # ---- 권역 R1 ---------------------------------------------------------------
+    r1 = []
+    r1.append(AreaSpec("A_AGG", "먹자골목 집적상권", "commercial_core", "R1", 0, 0, {
+        "CAFE": CatSpec(18, trend=0.08, elasticity=0.0, entries=every(4, 3),
                         customer_trend=0.25, inflow_share=0.35, complement_boost=1.5),
-        "KOREAN": CatSpec(14, trend=0.07, elasticity=0.0, entries=[6, 12, 18], customer_trend=0.12,
+        "KOREAN": CatSpec(14, trend=0.07, elasticity=0.0, entries=every(6, 5), customer_trend=0.12,
                           complement_boost=1.5),
-        **extras(DESSERT=CatSpec(4, trend=0.05, elasticity=0.3)),
+        **extras(DESSERT=CatSpec(6, trend=0.05, elasticity=0.3), BAKERY=CatSpec(6, trend=0.06, elasticity=0.0,
+                                                                               entries=[12, 26])),
     }, pop_trend=0.05, spread_m=300.0))
-    lat, lon = pos(1, 37.50)
-    specs.append(AreaSpec("A_OVER", "카페 과밀 상권", "commercial_core", "R1", lat, lon, {
-        "CAFE": CatSpec(16, trend=0.0, elasticity=1.0, entries=list(range(4, last + 1, 2)),
-                        closures=[15, 17, 19], ticket_trend=-0.06,
+    r1.append(AreaSpec("A_OVER", "카페 과밀 상권", "commercial_core", "R1", 0, 0, {
+        "CAFE": CatSpec(16, trend=0.0, elasticity=1.0, entries=every(4, 2),
+                        closures=every(15, 3), ticket_trend=-0.06,
                         customer_trend=0.0, vpc_trend=-0.08, inflow_share=0.18),
         "KOREAN": CatSpec(8),
         **extras(),
     }, pop_trend=0.0))
-    lat, lon = pos(2, 37.50)
-    specs.append(AreaSpec("A_SAT", "정체 오피스 상권", "office", "R1", lat, lon, {
-        "CAFE": CatSpec(13, trend=-0.005, elasticity=0.5, customer_trend=-0.01),
-        "KOREAN": CatSpec(8, trend=0.0),
-        **extras(),
+    r1.append(AreaSpec("A_SAT", "정체 오피스 상권", "office", "R1", 0, 0, {
+        "CAFE": CatSpec(13, trend=0.012, elasticity=0.5, customer_trend=-0.01, phase_t=17,
+                        phase={"trend": -0.025}),
+        "KOREAN": CatSpec(9, trend=-0.005, customer_trend=-0.01),
+        **extras(CONVENIENCE=CatSpec(7, trend=-0.005, customer_trend=-0.01)),
     }, pop_trend=-0.03))
-    lat, lon = pos(3, 37.50)
-    specs.append(AreaSpec("A_EMG", "신도시 성장 상권", "residential", "R1", lat, lon, {
-        "CAFE": CatSpec(5, trend=0.30, elasticity=0.0, entries=[16], inflow_share=0.45),
-        "KOREAN": CatSpec(5, trend=0.15, elasticity=0.0),
-        **extras(DESSERT=CatSpec(2, trend=0.15)),
+    r1.append(AreaSpec("A_EMG", "신도시 성장 상권", "residential", "R1", 0, 0, {
+        "CAFE": CatSpec(5, trend=0.30, elasticity=0.0, entries=[16, 28], inflow_share=0.45),
+        "KOREAN": CatSpec(5, trend=0.22, elasticity=0.0, entries=[20]),
+        **extras(small=True, DESSERT=CatSpec(2, trend=0.15)),
     }, pop_trend=0.08))
-
+    # 국면 전환: 초반 집적 → t=18 이후 고객 성장이 멈추고 진입이 이어지며 과열로 바뀐다
+    r1.append(AreaSpec("A_SHIFT", "역세권 신흥 상권", "transit", "R1", 0, 0, {
+        "CAFE": CatSpec(12, trend=0.10, elasticity=0.0, customer_trend=0.22, entries=every(3, 2),
+                        closures=every(27, 2), phase_t=18,
+                        phase={"trend": 0.0, "customer_trend": -0.02, "vpc_trend": -0.10, "elasticity": 1.1,
+                               "ticket_trend": -0.05}),
+        "KOREAN": CatSpec(9, trend=0.05),
+        **extras(),
+    }, pop_trend=0.03))
+    # 디저트 과열: 디저트 점포가 몰리고 고객은 그대로
+    r1.append(AreaSpec("A_DES", "디저트 거리", "commercial_core", "R1", 0, 0, {
+        "DESSERT": CatSpec(10, trend=0.0, elasticity=1.0, entries=every(5, 2), closures=every(18, 4),
+                           customer_trend=0.0, vpc_trend=-0.07, ticket_trend=-0.04),
+        "CAFE": CatSpec(9, trend=0.03, elasticity=0.5),
+        "BAKERY": CatSpec(7, trend=0.03),
+        "KOREAN": CatSpec(6),
+        "CONVENIENCE": CatSpec(5, trend=0.02),
+    }))
     types = ["residential", "office", "mixed", "residential", "mixed",
              "office", "residential", "mixed", "residential", "office"]
     for k in range(10):
-        lat, lon = pos(4 + k, 37.50)
-        entries = sorted(rng.integers(2, last + 1, size=int(rng.integers(1, 3))).tolist())
-        closures = sorted(rng.integers(2, last + 1, size=int(rng.integers(1, 3))).tolist())
-        specs.append(AreaSpec(f"A_N{k + 1:02d}", f"중립 상권 {k + 1}", types[k], "R1", lat, lon, {
-            "CAFE": CatSpec(int(rng.integers(7, 13)), trend=0.03, elasticity=0.5,
-                            entries=entries, closures=closures),
-            "KOREAN": CatSpec(int(rng.integers(6, 11)), trend=0.03,
-                              entries=[int(rng.integers(2, last + 1))],
-                              closures=[int(rng.integers(2, last + 1))]),
-            **extras(),
+        r1.append(AreaSpec(f"A_N{k + 1:02d}", f"중립 상권 {k + 1}", types[k], "R1", 0, 0, {
+            "CAFE": CatSpec(n(7, 12), trend=0.03, elasticity=0.5,
+                            entries=sorted(rng.integers(2, last + 1, size=n(2, 4)).tolist()),
+                            closures=sorted(rng.integers(2, last + 1, size=n(2, 4)).tolist())),
+            "KOREAN": CatSpec(n(6, 10), trend=0.03, entries=[n(2, last)], closures=[n(2, last)]),
+            **extras(small=k >= 7),
         }, manual_unmapped=(k == 1)))
+    for i, sp in enumerate(r1):
+        sp.lat, sp.lon = pos(i, 37.50)
+    specs += r1
 
+    # ---- 권역 R2 ---------------------------------------------------------------
+    r2 = [
+        AreaSpec("B_OVER", "학원가 분식·한식", "residential", "R2", 0, 0, {
+            "KOREAN": CatSpec(14, trend=0.0, elasticity=1.0, entries=every(4, 2), closures=every(16, 3),
+                              customer_trend=0.0, vpc_trend=-0.08, ticket_trend=-0.05),
+            "CAFE": CatSpec(8, trend=0.03, elasticity=0.5),
+            **extras(),
+        }),
+        AreaSpec("B_AGG", "대학가 상권", "commercial_core", "R2", 0, 0, {
+            "KOREAN": CatSpec(12, trend=0.08, elasticity=0.0, entries=every(5, 3), customer_trend=0.20,
+                              complement_boost=1.5),
+            "CAFE": CatSpec(10, trend=0.07, elasticity=0.0, entries=every(8, 4), customer_trend=0.15,
+                            complement_boost=1.5),
+            **extras(BAKERY=CatSpec(6, trend=0.08, elasticity=0.0, entries=[10, 22], customer_trend=0.15)),
+        }, pop_trend=0.05, spread_m=300.0),
+        AreaSpec("B_SAT", "노후 주거 상권", "residential", "R2", 0, 0, {
+            "CONVENIENCE": CatSpec(10, trend=0.01, elasticity=0.5, customer_trend=-0.015),
+            "KOREAN": CatSpec(8, trend=-0.005, customer_trend=-0.01),
+            "CAFE": CatSpec(7, trend=-0.005, customer_trend=-0.01),
+            **{k: v for k, v in extras().items() if k != "CONVENIENCE"},
+        }, pop_trend=-0.03),
+        AreaSpec("B_EMG", "택지지구 상권", "residential", "R2", 0, 0, {
+            "CONVENIENCE": CatSpec(5, trend=0.28, elasticity=0.0, entries=[18], inflow_share=0.45),
+            "KOREAN": CatSpec(6, trend=0.20, elasticity=0.0, entries=[22]),
+            "CAFE": CatSpec(6, trend=0.18, elasticity=0.0),
+        }, pop_trend=0.08),
+    ]
+    for k in range(4):
+        r2.append(AreaSpec(f"B_N{k + 1:02d}", f"외곽 주거 상권 {k + 1}", ["residential", "mixed"][k % 2], "R2", 0, 0, {
+            "CAFE": CatSpec(n(7, 11), trend=0.03, elasticity=0.5, entries=[n(4, last)], closures=[n(4, last)]),
+            "KOREAN": CatSpec(n(6, 10), trend=0.03, entries=[n(4, last)]),
+            **extras(),
+        }))
+    for i, sp in enumerate(r2):
+        sp.lat, sp.lon = pos(i, 37.62)
+    specs += r2
+
+    # ---- 권역 R3: 비교 상권이 둘뿐 → 전국 area_type 기준선 폴백 ----------------
     for k in range(2):
-        lat, lon = pos(k, 37.62)
-        specs.append(AreaSpec(f"B_N{k + 1:02d}", f"외곽 주거 상권 {k + 1}", "residential", "R2", lat, lon, {
-            "CAFE": CatSpec(int(rng.integers(7, 11)), trend=0.03, elasticity=0.5, entries=[10], closures=[12]),
-            "KOREAN": CatSpec(int(rng.integers(6, 9)), trend=0.03),
+        lat, lon = pos(k, 37.74)
+        specs.append(AreaSpec(f"C_N{k + 1:02d}", f"읍내 상권 {k + 1}", "mixed", "R3", lat, lon, {
+            "CAFE": CatSpec(n(6, 9), trend=0.02, elasticity=0.5, entries=[n(6, last)]),
+            "KOREAN": CatSpec(n(6, 9), trend=0.02),
         }, n_unmapped=0))
 
-    cannibal = [CannibalEvent("A_N01", "CAFE", "BR_MEGA", open_t=13, distance_m=120.0)]
+    cannibal = [
+        CannibalEvent("A_N01", "CAFE", "BR_MEGA", open_t=24, distance_m=120.0),
+        CannibalEvent("B_N02", "CONVENIENCE", "BR_CVS", open_t=26, distance_m=150.0, incumbent_factor=0.82),
+    ]
     return specs, cannibal
 
 
@@ -418,8 +515,8 @@ def generate_dataset(
         cs = spec_by_area[area_id].categories[cat]
         active = active_all[idx]
         neff = (ramp[idx] * active).sum(axis=0)
-        crowd = np.where(neff > 0, (neff[0] / np.where(neff > 0, neff, 1)) ** cs.elasticity, 1.0)
-        growth = (1 + cs.trend) ** (tt / 12) * season * crowd
+        crowd = np.where(neff > 0, (neff[0] / np.where(neff > 0, neff, 1)) ** cs.series("elasticity", months), 1.0)
+        growth = _cum_growth(cs.series("trend", months)) * season * crowd
         cann = np.ones((len(idx), months))
         for k, (ct, cf) in enumerate(zip(mdf["x_cannibal_t"].to_numpy()[idx], mdf["x_cannibal_factor"].to_numpy()[idx])):
             if ct >= 0:
@@ -427,15 +524,14 @@ def generate_dataset(
         noise = rng.lognormal(0, noise_sd, size=(len(idx), months))
         s = mdf["x_base"].to_numpy()[idx, None] * growth[None, :] * ramp[idx] * cann * frac[idx] * noise
         s = np.where(active, s, 0.0)
-        ticket = (mdf["x_ticket"].to_numpy()[idx, None] * ((1 + cs.ticket_trend) ** (tt / 12))[None, :]
+        ticket = (mdf["x_ticket"].to_numpy()[idx, None] * _cum_growth(cs.series("ticket_trend", months))[None, :]
                   * rng.lognormal(0, 0.01, size=(len(idx), months)))
         x = np.where(active, np.maximum(1, np.round(s / ticket)), 0)
-        vpc = mdf["x_vpc"].to_numpy()[idx, None] * ((1 + cs.vpc_trend) ** (tt / 12))[None, :]
+        vpc = mdf["x_vpc"].to_numpy()[idx, None] * _cum_growth(cs.series("vpc_trend", months))[None, :]
         u = np.where(active, np.maximum(1, np.round(x / vpc)), 0)
         sales[idx], tx[idx], cust[idx] = s, x, u
         su = u.sum(axis=0)
-        ctrend = cs.trend if cs.customer_trend is None else cs.customer_trend
-        U = (su[0] / H0) * (1 + ctrend) ** (tt / 12) * season
+        U = (su[0] / H0) * _cum_growth(cs.series("customer_trend", months)) * season
         U = np.minimum(U, su / 1.02)  # 복수 이용 지수 H >= 1.02 보장
         group_U[(area_id, cat)] = U
         group_H[(area_id, cat)] = np.where(U > 0, su / np.where(U > 0, U, 1), np.nan)

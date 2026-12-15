@@ -115,7 +115,7 @@ table.board{border-collapse:separate;border-spacing:3px;width:100%;min-width:560
 .conds{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
 .conds td{padding:3px 4px;border-top:1px solid var(--line)}
 .yes{color:var(--emerald);font-weight:700}.nay{color:var(--rose);font-weight:700}
-.strip{display:grid;grid-template-columns:repeat(21,minmax(0,1fr));gap:2px;margin:6px 0 2px}
+.strip{display:grid;grid-template-columns:repeat(var(--n,21),minmax(0,1fr));gap:2px;margin:6px 0 2px}
 .strip i{height:14px;border-radius:2px;background:var(--none)}
 .strip i.cur{outline:2px solid var(--ink)}
 /* feed */
@@ -245,7 +245,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
       <button id="ckPlay" aria-label="재생 또는 일시정지">일시정지</button>
       <select id="ckSpd" aria-label="재생 속도"><option value="3200">느리게</option><option value="1900" selected>보통</option><option value="900">빠르게</option></select>
     </div>
-    <div class="note">원천 데이터가 매월 적재되는 상황을 재생합니다. 판정은 이력 15개월이 쌓인 2026-03부터 시작됩니다.</div>
+    <div class="note">원천 데이터가 매월 적재되는 상황을 재생합니다. 판정은 이력 15개월이 쌓인 <span id="ckJ">2026-03</span>부터 시작됩니다.</div>
   </div>
 </aside>
 <main id="main">
@@ -324,7 +324,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
     <div class="card mx"><h3>같은 질문, 세 가지 방식</h3>
       <table><thead><tr><th>질문 / 기준</th><th>LLM 단독</th><th>RAG (문서 검색)</th><th>온톨로지 + 에이전트</th></tr></thead><tbody>
       <tr><td>"A_OVER 카페는 지금 과열인가?"</td><td class="b">학습 시점 지식으로 추측. 상권별 수치 없음</td><td class="m">보고서에 '과열' 표현이 있으면 인용. 기준월이 섞일 수 있음</td><td class="g">기준월 스냅샷의 국면·신뢰도·근거 조건을 그대로 반환</td></tr>
-      <tr><td>"왜 과열로 봤나?"</td><td class="b">그럴듯한 이유 생성</td><td class="m">문서 문장 요약. 계산 근거 없음</td><td class="g">판정 트레이스: 동일점포 성장 −16.6% vs 권역 +3.4%, 보조 신호 5/5</td></tr>
+      <tr><td>"왜 과열로 봤나?"</td><td class="b">그럴듯한 이유 생성</td><td class="m">문서 문장 요약. 계산 근거 없음</td><td class="g" id="cmpTrace">판정 트레이스: 동일점포 성장 vs 권역 기준선, 보조 신호 충족 수</td></tr>
       <tr><td>시점 조회 (as-of)</td><td class="b">불가</td><td class="m">문서 작성 시점에 묶임</td><td class="g">링크 유효기간(SCD2)으로 임의 시점 경쟁 구도 복원</td></tr>
       <tr><td>규모 보정</td><td class="b">없음</td><td class="b">없음</td><td class="g">공유 고객을 비율이 아닌 기대 대비 lift로 비교</td></tr>
       <tr><td>용어 정규화</td><td class="m">문맥 추론</td><td class="m">키워드 일치</td><td class="g">"빵집" → Category(BAKERY), "손님 겹치는" → SHARES_CUSTOMERS_WITH</td></tr>
@@ -375,9 +375,9 @@ const RULES = {
 };
 const pill = r => `<span class="pill${r === 'INSUFFICIENT_DATA' ? ' ghost' : ''}" style="background:${RG[r].c}">${RG[r].k}</span>`;
 
-let SNAP, D, T, PER, MER, MIDX, AREA, AIDX, CAT, CIDX, BR, BIDX, ACS, ACSK, MPS, MPSK, COMP, SYN, SHP, SHR, SHT, compBy, synBy;
+let J0 = 14, DEFM = '', SNAP, D, T, PER, MER, MIDX, AREA, AIDX, CAT, CIDX, BR, BIDX, ACS, ACSK, MPS, MPSK, COMP, SYN, SHP, SHR, SHT, compBy, synBy;
 const S = {t: 12, playing: true, speed: 1900, view: 'flow', selAcs: 'A_OVER|CAFE', selNode: null,
-  master: [], alerts: [], audit: [], pending: [], notified: new Set(), seq: 1, focus: 'M:M00068', hist: [],
+  master: [], alerts: [], audit: [], pending: [], notified: new Set(), seq: 1, focus: null, hist: [],
   exMode: 'ego', exArea: 'A_OVER', exSel: null, prevRegime: new Map()};
 
 const rows = c => { const ks = Object.keys(c), n = c[ks[0]].length; return Array.from({length: n}, (_, i) => Object.fromEntries(ks.map(k => [k, c[k][i]]))); };
@@ -398,6 +398,7 @@ async function load() {
 }
 
 function index() {
+  decodeAll();
   PER = D.meta.periods; T = PER.length;
   MER = rows(D.merchants); MIDX = new Map(MER.map((m, i) => [m.merchant_id, i]));
   AREA = rows(D.areas); AIDX = new Map(AREA.map((a, i) => [a.area_id, i]));
@@ -415,6 +416,30 @@ function index() {
   SYN.forEach((l, i) => { add(synBy, l.i, i); add(synBy, l.j, i); });
   S.master = D.links.master.map(r => ({...r}));
   S.alerts = D.alerts.map(a => ({...a, status: 'NEW'}));
+  J0 = PER.length > D.meta.config.MIN_HISTORY_MONTHS - 1 ? D.meta.config.MIN_HISTORY_MONTHS - 1 : 0;
+  // 기본 초점: 마지막 달 A_OVER 카페 중 위험 점포, 상대 매출이 가장 낮은 곳
+  const last = MPS.filter(r => r.t === T - 1 && MER[r.m].area_id === 'A_OVER' && MER[r.m].category_id === 'CAFE' && r.relative_sales_ratio != null)
+    .sort((a, b) => (b.risk_level === 'high_risk') - (a.risk_level === 'high_risk') || a.relative_sales_ratio - b.relative_sales_ratio);
+  DEFM = MER[(last[0] ?? MPS[0]).m].merchant_id;
+  S.focus = S.focus ?? 'M:' + DEFM;
+  CHIPS.forEach((c, i) => CHIPS[i] = c.replace('__DEFM__', DEFM));
+}
+/* 내보내기에서 줄인 표현(코드·트레이스 압축)을 화면이 쓰는 원래 필드로 복원 */
+function decodeAll() {
+  const rc = D.meta.risk_codes, cd = D.meta.cond_defs, m = D.mps;
+  m.risk_level = m.rk.map(v => rc[v]); m.lifecycle_stage = m.lc.map(v => v ? 'MATURE' : 'RAMP_UP');
+  m.is_same_store = m.ss.map(Boolean); m.risk_reasons = m.risk_reasons.map(v => v ? v.split(',') : []);
+  const c = D.links.competes; c.is_cannibal_candidate = c.cannibal.map(Boolean); c.is_same_brand = c.same_brand.map(Boolean);
+  const sp = D.links.shares.pairs; sp.has_structural_link = sp.struct.map(Boolean);
+  const order = ['OVER_COMPETITION', 'EMERGING_UNDER_SUPPLIED', 'AGGLOMERATION_SYNERGY', 'SATURATED_STAGNANT'];
+  const conds = (defs, vals) => vals.map((v, k) => { const d = defs[k];
+    return d[1] === 'ANY' ? [d[0], null, 'ANY', null, v[1], v[2].map((x, j) => [d[3][j][0], x[0], d[3][j][1], d[3][j][2], x[1]])] : [d[0], v[0], d[1], d[2], v[1]]; });
+  D.acs.trace = D.acs.trace.map(tr => {
+    if (!tr || tr.g0) return tr;
+    const ev = {}; order.forEach((r, i) => ev[r] = {m: tr.m[i], u: conds(cd[r + '.u'], tr.u[r])});
+    ev.OVER_COMPETITION.s = conds(cd['OVER_COMPETITION.s'], tr.s); ev.OVER_COMPETITION.need = tr.need;
+    return {ev, df: tr.df, cf: tr.cf};
+  });
 }
 const shByT = new Map();
 function sharesFor(m, t) {
@@ -629,7 +654,7 @@ function renderBoard() {
     h += '</tr>';
   }
   $('#board').innerHTML = h + '</tbody>';
-  const n = t < 14 ? `${PER[t]} · 이력 축적 중 (2026-03부터 판정)` : `${PER[t]} · 칸 안 숫자는 신뢰도`;
+  const n = t < J0 ? `${PER[t]} · 이력 축적 중 (${PER[J0]}부터 판정)` : `${PER[t]} · 칸 안 숫자는 신뢰도`;
   $('#boardNote').textContent = n;
 }
 function renderLineage() {
@@ -655,7 +680,7 @@ function renderLineage() {
       <div class="mute" style="margin-top:4px">신뢰도 = 데이터 ${tr.df} × 여유도 × 고객 ${tr.cf}${a.category_level === 'mid' ? ' × 롤업 0.8' : ''}</div>`;
   }
   const als = arrived().filter(x => x.target === a.snapshot_id);
-  $('#lineage').innerHTML = `<div class="strip">${strip}</div><div class="mute" style="font-size:12px">${PER[0]} ~ ${PER[T - 1]} 국면 이력 (테두리 = 기준월)</div>
+  $('#lineage').innerHTML = `<div class="strip" style="--n:${T}">${strip}</div><div class="mute" style="font-size:12px">${PER[0]} ~ ${PER[T - 1]} 국면 이력 (테두리 = 기준월)</div>
   <div class="steps" style="margin-top:10px">
    <div class="step"><span class="no">1</span><div><h4>원천</h4><div class="bd">점포 ${a.active_store_count}개 · 동일점포 ${a.same_store_count}개 → <span class="mono">raw_merchant_period_metrics</span> ${a.same_store_count * 6}행, 고유 고객 ${fmt(a.unique_customers_r3m)}명 (<span class="mono">raw_area_category_customers</span>)</div></div></div>
    <div class="step"><span class="no">2</span><div><h4>중간 지표 → 기준선 대비 초과 (%p)</h4><div class="bd">동일점포 성장 ${sgn(a.same_store_sales_growth_yoy)}% vs 권역 기준선 ${sgn(a.base_same_store_growth)}% <span class="mute">(${esc(a.baseline_scope ?? '기준선 없음')})</span><div class="xbars">${bars}</div></div></div></div>
@@ -786,7 +811,7 @@ function renderExplorer() {
   const counts = {Merchant: MER.filter((m, i) => mpsAt(i)).length, TradeArea: AREA.length, Category: CAT.length, Brand: BR.length, MerchantPeriodSnapshot: D.flow[S.t].obj.mps, AreaCategorySnapshot: D.flow[S.t].obj.acs};
   const f = D.flow[S.t];
   const links = [['COMPETES_WITH', f.obj.competes], ['SYNERGIZES_WITH', f.obj.synergizes], ['SHARES_CUSTOMERS_WITH', f.obj.shares], ['COMPLEMENTARY_TO', S.master.filter(r => r.rel === 'COMPLEMENTARY').length], ['LOCATED_IN', counts.Merchant], ['BELONGS_TO_CATEGORY', counts.Merchant], ['OPERATES_UNDER', counts.Merchant], ['IN_MARKET_STATE', counts.MerchantPeriodSnapshot], ['HAS_MARKET_STATE', counts.AreaCategorySnapshot]];
-  const quick = [['M:M00068', 'M00068 과밀 카페'], ['S:A_OVER__CAFE__' + PER[S.t], 'A_OVER × 카페 스냅샷'], ['C:BAKERY', '업종: 제과점'], ['B:BR_MEGA', '브랜드: 메가샷'], ['A:A_AGG', '상권: 먹자골목']];
+  const quick = [['M:' + DEFM, DEFM + ' 과밀 카페'], ['S:A_SHIFT__CAFE__' + PER[S.t], 'A_SHIFT × 카페 (국면 전환)'], ['S:A_OVER__CAFE__' + PER[S.t], 'A_OVER × 카페 스냅샷'], ['C:BAKERY', '업종: 제과점'], ['B:BR_MEGA', '브랜드: 메가샷'], ['A:A_AGG', '상권: 먹자골목']];
   $('#exLeft').innerHTML = `<h4>바로가기</h4><div class="tl">${quick.map(([k, l]) => `<button data-go="${esc(k)}">${esc(l)}</button>`).join('')}</div>
    <h4>객체 유형 · ${PER[S.t]}</h4><div class="tl">${Object.entries(counts).map(([k, v]) => `<button data-type="${k}"><span>${k}</span><b>${fmt(v)}</b></button>`).join('')}</div>
    <h4>링크 유형</h4><div class="tl">${links.map(([k, v]) => `<button disabled><span class="mono" style="font-size:12px">${k}</span><b>${fmt(v)}</b></button>`).join('')}</div>
@@ -852,12 +877,12 @@ const GLOSS = [
   ['경쟁점, 경쟁 가게', 'COMPETES_WITH'], ['손님 겹치는, 고객 공유', 'SHARES_CUSTOMERS_WITH'], ['같이 가는, 보완 업종', 'COMPLEMENTARY_TO'], ['과열, 상태, 국면', 'AreaCategorySnapshot.market_regime'], ['자기잠식, 제살깎기', 'Detect_SameBrand_Cannibalization'], ['위험 가게', 'MerchantPeriodSnapshot.risk_level'], ['본사, 브랜드', 'Brand']
 ];
 const CATSYN = [[/빵집|베이커리|제과/, 'BAKERY'], [/디저트/, 'DESSERT'], [/한식|밥집|식당/, 'KOREAN'], [/편의점/, 'CONVENIENCE'], [/카페|커피/, 'CAFE']];
-const CHIPS = ['A_OVER 상권 카페는 지금 과열이야? 판정 근거도 보여줘', 'M00068 가게 경쟁점이랑 손님 많이 겹치는 가게 알려줘', '빵집이랑 카페를 보완 업종으로 등록해줘', '메가샷 자기잠식 건, 본사에 경고 보내줘'];
+const CHIPS = ['A_OVER 상권 카페는 지금 과열이야? 판정 근거도 보여줘', '__DEFM__ 가게 경쟁점이랑 손님 많이 겹치는 가게 알려줘', 'A_SHIFT 상권 카페는 지금 과열이야?', '빵집이랑 카페를 보완 업종으로 등록해줘', '메가샷 자기잠식 건, 본사에 경고 보내줘'];
 const callBlock = (fn, args, ret) => `<pre class="call">${esc(fn)}(${esc(Object.entries(args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', '))})\n→ ${esc(JSON.stringify(ret, null, 0).slice(0, 420))}</pre>`;
 function parseCats(q) { const out = []; let rest = q; for (const [re, c] of CATSYN) { const m = rest.match(re); if (m) { out.push({w: m[0], c, i: q.indexOf(m[0])}); rest = rest.replace(re, ''); } } return out.sort((a, b) => a.i - b.i); }
 function agent(q) {
   const t = S.t, per = PER[t], norm = [], steps = [];
-  const mm = q.match(/M\d{5}/), am = q.match(/\b(A_[A-Z0-9]+|B_N\d\d)\b/i), cats = parseCats(q);
+  const mm = q.match(/M\d{5}/), am = q.match(/\b([ABC]_[A-Z0-9]+)\b/i), cats = parseCats(q);
   const brand = BR.find(b => q.includes(b.brand_name));
   // 쓰기: 업종 관계 등록
   if (/등록|추가|반영/.test(q) && cats.length >= 2) {
@@ -879,7 +904,7 @@ function agent(q) {
     norm.push([`"${brand ? b.brand_name : '본사'}"`, `Brand(${b.brand_id})`], ['"자기잠식"', 'Detect_SameBrand_Cannibalization']);
     const als = arrived().filter(a => a.rule === 'Detect_SameBrand_Cannibalization' && a.target === b.brand_id);
     steps.push(['getAlerts', {rule: 'Detect_SameBrand_Cannibalization', target: b.brand_id, until: per}, als.map(a => ({id: a.id, period: PER[a.t], status: a.status, evidence: a.d.evidence_level}))]);
-    if (!als.length) return {norm, steps, answer: `<p>${per} 기준으로 ${esc(b.brand_name)}의 자기잠식 경보는 아직 없습니다. 개점 후 3개월 성과가 쌓여야 탐지됩니다 (샘플 데이터에서는 2026-05).</p>`};
+    if (!als.length) return {norm, steps, answer: `<p>${per} 기준으로 ${esc(b.brand_name)}의 자기잠식 경보는 아직 없습니다. 개점 후 3개월 성과가 쌓여야 탐지됩니다 (샘플 데이터에서는 ${(() => { const x = D.alerts.find(z => z.rule === 'Detect_SameBrand_Cannibalization' && z.target === b.brand_id); return x ? PER[x.t] : '해당 없음'; })()}).</p>`};
     const al = als[als.length - 1];
     if (al.status !== 'NEW') return {norm, steps, answer: `<p>${al.id}는 이미 <b>${esc(al.status)}</b> 상태입니다.</p>`};
     return {norm, steps, answer: `<p><b>${esc(b.brand_name)}</b> ${esc(al.d.incumbent_merchant_id)}(기존점)과 ${esc(al.d.new_merchant_id)}(${esc(al.d.new_opened_date)} 개점)의 거리는 ${al.d.distance_m}m로 보호 반경 ${al.d.protection_radius_m}m 안입니다. 기존점 매출은 상권 동일점포 대비 <b>${al.d.excess_decline_pp}%p</b> 더 떨어졌고, 기존 고객의 ${Math.round(al.d.migration_ratio * 100)}%가 신규점과 겹칩니다 → 증거 수준 <b>${esc(al.d.evidence_level)}</b>.</p><p>외부 발송 액션이라 승인 대기로 멈췄습니다.</p>`,
@@ -935,7 +960,7 @@ function agent(q) {
     steps.push(['searchObjects', {type: 'MerchantPeriodSnapshot', where: {risk_level: ['high_risk', 'watch'], period_key: per}}, {count: xs.length}]);
     return {norm, steps, answer: `<p>${per} 위험·주의 점포 ${xs.length}곳${xs.length ? ': ' + xs.slice(0, 8).map(r => `<span class="mono">${esc(MER[r.m].merchant_id)}</span>(${r.risk_level === 'high_risk' ? '고위험' : '주의'})`).join(', ') : ''}. 개업 6개월 미만 점포는 평가하지 않습니다.</p>`};
   }
-  return {norm, steps, answer: `<p>질문을 온톨로지 객체로 정규화하지 못했습니다. 상권 ID(A_OVER 등), 가맹점 ID(M00068 등), 업종 이름, 브랜드 이름 중 하나를 넣어 주세요.</p>`};
+  return {norm, steps, answer: `<p>질문을 온톨로지 객체로 정규화하지 못했습니다. 상권 ID(A_OVER 등), 가맹점 ID(${DEFM} 등), 업종 이름, 브랜드 이름 중 하나를 넣어 주세요.</p>`};
 }
 function paintHitl(el, a) {
   el.className = 'hitl' + (a.status === 'APPROVED' ? ' done' : a.status === 'REJECTED' ? ' rej' : '');
@@ -974,13 +999,15 @@ function renderSchema() {
   const ac = [['Flag_OverCompetition_Zone', '규칙 5.1', '경보 + 소속 점포 위험 등급'], ['Detect_SameBrand_Cannibalization', '규칙 5.2', '경보 + 증거 수준'], ['Identify_Agglomeration_Anchor', '규칙 5.3', '앵커 후보'], ['Discover_Category_Relation', '규칙 5.4', '마스터 갱신 후보'], ...Object.entries(ACTIONS).map(([k, v]) => [k, '쓰기 액션', v.write + ' · 에이전트 호출 시 승인 필요'])];
   $('#tAct').innerHTML = `<tr><th>이름</th><th>종류</th><th>효과</th></tr>` + ac.map(r => `<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${esc(r[2])}</td></tr>`).join('');
   const c = D.meta.config;
+  const ex = ACS[ACSK.get(`A_OVER|CAFE|${T - 1}`)];
+  if (ex?.trace?.ev) $('#cmpTrace').textContent = `판정 트레이스: 동일점포 성장 ${sgn(ex.same_store_sales_growth_yoy)}% vs 권역 ${sgn(ex.base_same_store_growth)}%, 보조 신호 ${ex.trace.ev.OVER_COMPETITION.s.filter(x => x[4]).length}/${ex.trace.ev.OVER_COMPETITION.s.length}`;
   $('#tree').innerHTML = [['G0', 'INSUFFICIENT_DATA', `점포 < ${c.MIN_STORES}, 동일점포 < ${c.MIN_SAME_STORES}, 이력 < ${c.MIN_HISTORY_MONTHS}개월, 기준선 없음 중 하나`],
     ['G1', 'OVER_COMPETITION', `(순증 > 0 또는 밀도 상위 ${Math.round((1 - c.DENSITY_HIGH_PCTL) * 100)}%) AND ss_excess ≤ ${c.SS_DECLINE_TH} AND 보조 신호 5개 중 ${c.OVER_MIN_SUPPORT_WITH_CUSTOMER}개 (고객 데이터 없으면 3개 중 ${c.OVER_MIN_SUPPORT_SIGNALS}개)`],
     ['G2', 'EMERGING_UNDER_SUPPLIED', `밀도 하위 ${Math.round(c.DENSITY_LOW_PCTL * 100)}% AND demand_excess ≥ ${c.DEMAND_EMERGING_TH} AND ss_excess ≥ ${c.SS_EMERGING_TH}`],
     ['G3', 'AGGLOMERATION_SYNERGY', '순증 > 0 AND ss_excess ≥ 0 AND demand_excess > 0 AND closure_excess ≤ 0 AND customer_base_excess > 0'],
     ['G4', 'SATURATED_STAGNANT', `순증 ≤ 0 AND ${c.SS_DECLINE_TH} < ss_excess < 0 AND (유동인구·수요·고객 기반 중 하나 정체)`],
     ['G5', 'TRANSITIONAL', '위 어느 것도 아님. 가장 가까운 국면을 함께 기록']].map(([g, r, d]) => `<div><span class="mono">${g}</span><span>${RG[r] ? pill(r) : r}</span><p>${esc(d)}</p></div>`).join('');
-  $('#arch').innerHTML = [['원천 데이터 (합성)', 'scripts: src/generate_sample_data.py — 상권 16곳, 가맹점 464곳, 21개월. 업종코드·고객·쌍 공유 고객 포함'], ['중간 집계', 'src/compute_metrics.py, src/customer_overlap.py — 생애주기, 동일점포, 권역 기준선, lift'], ['온톨로지 빌드·규칙', 'src/build_ontology.py — 객체 6종, 링크 13종, 규칙 4종'], ['내보내기', 'scripts/export_dashboard_data.py → dashboard/data.json (이 화면의 데이터)'], ['앱', '브라우저 메모리의 단일 상태를 네 화면이 공유. 액션은 이 상태를 바꾸고 감사 로그에 남김']].map(([h, d], i) => `<div class="step"><span class="no">${i + 1}</span><div><h4>${h}</h4><div class="bd mono" style="font-size:12px">${esc(d)}</div></div></div>`).join('');
+  $('#arch').innerHTML = [['원천 데이터 (합성)', `scripts: src/generate_sample_data.py — 3개 권역, 상권 ${AREA.length}곳, 가맹점 ${MER.length}곳, ${T}개월(${PER[0]}~${PER[T - 1]}). 업종코드·고객·쌍 공유 고객 포함`], ['중간 집계', 'src/compute_metrics.py, src/customer_overlap.py — 생애주기, 동일점포, 권역 기준선, lift'], ['온톨로지 빌드·규칙', 'src/build_ontology.py — 객체 6종, 링크 13종, 규칙 4종'], ['내보내기', 'scripts/export_dashboard_data.py → dashboard/data.json (이 화면의 데이터)'], ['앱', '브라우저 메모리의 단일 상태를 네 화면이 공유. 액션은 이 상태를 바꾸고 감사 로그에 남김']].map(([h, d], i) => `<div class="step"><span class="no">${i + 1}</span><div><h4>${h}</h4><div class="bd mono" style="font-size:12px">${esc(d)}</div></div></div>`).join('');
 }
 
 /* ---------- 라우팅·이벤트 ---------- */
@@ -997,6 +1024,7 @@ function route() {
   renderAll();
 }
 function bind() {
+  $("#ckJ").textContent = PER[J0];
   window.addEventListener('hashchange', route);
   $('#ckR').max = T - 1;
   $('#ckR').addEventListener('input', e => { play(false); setT(+e.target.value); });
