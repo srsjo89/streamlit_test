@@ -1,0 +1,321 @@
+{
+  "version": "1.1",
+  "temporal_link_convention": {
+    "fields": [
+      "link_id",
+      "valid_from",
+      "valid_to"
+    ],
+    "as_of_predicate": "valid_from <= d AND (valid_to IS NULL OR valid_to > d)",
+    "versioning": "SCD Type 2: 판정·가중치에 영향을 주는 속성이 바뀌면 기존 링크를 닫고 새 버전을 연다"
+  },
+  "object_types": {
+    "TradeArea": {
+      "primary_key": "area_id",
+      "properties": [
+        "area_name",
+        "area_type",
+        "parent_region_id",
+        "area_sqkm",
+        "lat",
+        "lon"
+      ]
+    },
+    "Category": {
+      "primary_key": "category_id",
+      "properties": [
+        "category_major",
+        "category_mid",
+        "category_minor",
+        "substitute_group_id",
+        "avg_lifespan_months"
+      ]
+    },
+    "Brand": {
+      "primary_key": "brand_id",
+      "properties": [
+        "brand_name",
+        "category_id",
+        "price_tier",
+        "is_franchise",
+        "protection_radius_m"
+      ]
+    },
+    "Merchant": {
+      "primary_key": "merchant_id",
+      "properties": [
+        "merchant_name",
+        "area_id",
+        "category_id",
+        "brand_id",
+        "lat",
+        "lon",
+        "opened_date",
+        "closed_date",
+        "status"
+      ],
+      "derived_latest_view": [
+        "latest_snapshot_id",
+        "latest_risk_level"
+      ]
+    },
+    "MerchantPeriodSnapshot": {
+      "primary_key": "snapshot_id",
+      "key_format": "{merchant_id}__{period_key}",
+      "properties": [
+        "merchant_id",
+        "period_key",
+        "t",
+        "area_id",
+        "category_id",
+        "sales_amount",
+        "tx_count",
+        "avg_ticket",
+        "unique_customer_est",
+        "repeat_customer_rate",
+        "active_days",
+        "tenure_months",
+        "lifecycle_stage",
+        "is_same_store",
+        "effective_price_tier",
+        "price_tier_source",
+        "competitor_count_100m",
+        "competitor_count_300m",
+        "new_competitors_90d",
+        "closed_competitors_90d",
+        "competition_pressure_idx",
+        "complement_synergy_idx",
+        "synergy_degree",
+        "sales_r3m",
+        "relative_sales_ratio",
+        "sales_growth_yoy",
+        "sales_excess_yoy",
+        "avg_ticket_yoy_pct",
+        "area_category_snapshot_id",
+        "risk_level",
+        "risk_reasons"
+      ],
+      "enums": {
+        "lifecycle_stage": [
+          "RAMP_UP",
+          "MATURE"
+        ],
+        "price_tier_source": [
+          "BRAND",
+          "DERIVED",
+          "DEFAULT"
+        ],
+        "risk_level": [
+          "not_evaluated",
+          "normal",
+          "watch",
+          "high_risk"
+        ]
+      }
+    },
+    "AreaCategorySnapshot": {
+      "primary_key": "snapshot_id",
+      "key_format": "{area_id}__{category_id}__{period_key}",
+      "properties": [
+        "area_id",
+        "category_id",
+        "period_key",
+        "t",
+        "active_store_count",
+        "same_store_count",
+        "store_density_per_sqkm",
+        "density_pctl",
+        "opens_12m",
+        "closes_12m",
+        "net_store_growth_12m",
+        "closure_rate_12m",
+        "same_store_sales_growth_yoy",
+        "same_store_median_growth_yoy",
+        "all_store_sales_growth_yoy",
+        "dilution_gap",
+        "area_cat_sales_growth_pct",
+        "avg_ticket_growth_yoy",
+        "floating_pop_index",
+        "floating_pop_growth_yoy",
+        "baseline_scope",
+        "base_same_store_growth",
+        "base_demand_growth",
+        "base_closure_rate_12m",
+        "base_avg_ticket_growth",
+        "base_floating_pop_growth",
+        "ss_excess",
+        "demand_excess",
+        "closure_excess",
+        "ticket_excess",
+        "market_regime",
+        "regime_confidence",
+        "nearest_regime",
+        "regime_streak",
+        "regime_rule_trace",
+        "alert_tags"
+      ],
+      "enums": {
+        "market_regime": [
+          "INSUFFICIENT_DATA",
+          "OVER_COMPETITION",
+          "EMERGING_UNDER_SUPPLIED",
+          "AGGLOMERATION_SYNERGY",
+          "SATURATED_STAGNANT",
+          "TRANSITIONAL"
+        ],
+        "baseline_scope": [
+          "REGION",
+          "NATIONAL_AREA_TYPE"
+        ],
+        "alert_tags": [
+          "OVER_COMPETITION_ZONE",
+          "OVER_COMPETITION_PRECURSOR"
+        ]
+      }
+    }
+  },
+  "link_types": {
+    "LOCATED_IN": {
+      "source": "Merchant",
+      "target": "TradeArea",
+      "properties": [],
+      "temporal": true
+    },
+    "BELONGS_TO_CATEGORY": {
+      "source": "Merchant",
+      "target": "Category",
+      "properties": [],
+      "temporal": true
+    },
+    "OPERATES_UNDER": {
+      "source": "Merchant",
+      "target": "Brand",
+      "properties": [
+        "is_franchise"
+      ],
+      "temporal": true
+    },
+    "BRAND_CATEGORY": {
+      "source": "Brand",
+      "target": "Category",
+      "properties": [],
+      "temporal": false
+    },
+    "COMPETES_WITH": {
+      "source": "Merchant",
+      "target": "Merchant",
+      "directed": false,
+      "properties": [
+        "pair_key",
+        "version",
+        "distance_m",
+        "competition_weight",
+        "price_tier_gap",
+        "is_exact_category",
+        "is_same_substitute_group",
+        "is_same_brand",
+        "within_protection_radius",
+        "is_cannibal_candidate"
+      ],
+      "temporal": true
+    },
+    "SYNERGIZES_WITH": {
+      "source": "Merchant",
+      "target": "Merchant",
+      "directed": false,
+      "properties": [
+        "pair_key",
+        "version",
+        "distance_m",
+        "synergy_weight",
+        "affinity_score"
+      ],
+      "temporal": true
+    },
+    "COMPLEMENTARY_TO": {
+      "source": "Category",
+      "target": "Category",
+      "properties": [
+        "affinity_score"
+      ],
+      "temporal": false
+    },
+    "HAS_PERIOD_SNAPSHOT": {
+      "source": "Merchant",
+      "target": "MerchantPeriodSnapshot",
+      "properties": [
+        "period_key"
+      ],
+      "temporal": false
+    },
+    "IN_MARKET_STATE": {
+      "source": "MerchantPeriodSnapshot",
+      "target": "AreaCategorySnapshot",
+      "properties": [
+        "period_key"
+      ],
+      "temporal": false
+    },
+    "HAS_MARKET_STATE": {
+      "source": "TradeArea",
+      "target": "AreaCategorySnapshot",
+      "properties": [
+        "period_key",
+        "market_regime"
+      ],
+      "temporal": false
+    },
+    "OBSERVES_CATEGORY": {
+      "source": "AreaCategorySnapshot",
+      "target": "Category",
+      "properties": [
+        "period_key"
+      ],
+      "temporal": false
+    },
+    "ADJACENT_AREA": {
+      "source": "TradeArea",
+      "target": "TradeArea",
+      "directed": false,
+      "properties": [
+        "centroid_dist_m"
+      ],
+      "temporal": false
+    }
+  },
+  "actions": {
+    "Flag_OverCompetition_Zone": {
+      "reads": [
+        "AreaCategorySnapshot",
+        "IN_MARKET_STATE",
+        "MerchantPeriodSnapshot"
+      ],
+      "writes": [
+        "AreaCategorySnapshot.alert_tags",
+        "MerchantPeriodSnapshot.risk_level",
+        "MerchantPeriodSnapshot.risk_reasons"
+      ]
+    },
+    "Detect_SameBrand_Cannibalization": {
+      "reads": [
+        "COMPETES_WITH",
+        "MerchantPeriodSnapshot",
+        "AreaCategorySnapshot"
+      ],
+      "writes": [
+        "alerts"
+      ]
+    },
+    "Identify_Agglomeration_Anchor": {
+      "reads": [
+        "AreaCategorySnapshot",
+        "SYNERGIZES_WITH",
+        "MerchantPeriodSnapshot",
+        "COMPLEMENTARY_TO"
+      ],
+      "writes": [
+        "alerts"
+      ]
+    }
+  }
+}
