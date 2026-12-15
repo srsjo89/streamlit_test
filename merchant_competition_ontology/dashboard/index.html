@@ -2,7 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="온톨로지 상황판">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0F172A">
 <title>가맹점 경쟁 온톨로지 상황판</title>
 <meta name="claude:search" content="카드 가맹점 경쟁·집적 온톨로지의 운영 상황판 프로토타입입니다. 합성 원천 데이터가 중간 지표와 온톨로지 객체·링크, 경보 규칙으로 이어지는 흐름을 월별로 재생해 보고, 상권×업종 국면 보드와 계보를 추적합니다. 가맹점·상권·업종 관계를 네트워크 그래프로 탐색하고, 규칙 기반 에이전트에 질문하며 쓰기 액션을 사람이 승인합니다. 데이터 리니지 대시보드, 지식 그래프 탐색기와 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,14 +21,15 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;-webkit-text-size-adjust:100%}
+button,a,select,label,input,.gnode,.cell{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 .mono,code{font-family:var(--mono);font-size:.92em}
 code{overflow-wrap:anywhere}
-.app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%;height:100dvh}
 aside{background:var(--side);color:var(--sideink);display:flex;flex-direction:column;padding:16px 12px;gap:14px;overflow:auto}
 aside h1{font-size:17px;line-height:1.25;margin:4px 6px 0;font-weight:700}
 aside .sub{color:var(--sidemute);font-size:13px;margin:0 6px}
@@ -31,6 +37,7 @@ nav{display:flex;flex-direction:column;gap:4px}
 nav a{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:8px;color:var(--sideink);text-decoration:none;min-height:44px;font-weight:500}
 nav a:hover{background:var(--side2)}
 nav a[aria-current=page]{background:#334155}
+.ls{display:none}
 nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
 .badge{margin-left:auto;background:var(--violet);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;font-family:var(--mono)}
 .badge:empty{display:none}
@@ -45,7 +52,7 @@ nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-wi
 .clock button,.clock select{background:#334155;border:0;border-radius:8px;min-height:40px;padding:0 12px;color:#fff}
 .clock input[type=range]{width:100%;accent-color:#a78bfa}
 .clock .note{font-size:12px;color:var(--sidemute)}
-main{overflow:auto;height:100%}
+main{overflow:auto;height:100%;overflow-anchor:none}
 .view{display:none;padding:18px clamp(16px,2.2vw,28px) 28px;max-width:1500px}
 .view.on{display:block}
 .vh{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;margin-bottom:14px}
@@ -133,8 +140,7 @@ table.board{border-collapse:separate;border-spacing:3px;width:100%;min-width:560
 .btn.sm{min-height:34px;padding:0 10px;font-size:13px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 /* explorer */
-.ex{display:grid;grid-template-columns:230px minmax(0,1fr) 320px;gap:12px;height:calc(100vh - 120px);min-height:560px}
-@media(max-width:1200px){.ex{grid-template-columns:minmax(0,1fr);height:auto}.ex .canvas{height:560px}}
+.ex{display:grid;grid-template-columns:230px minmax(0,1fr) 320px;gap:12px;height:calc(100dvh - 120px);min-height:560px}
 .ex .pane{border:1px solid var(--line);border-radius:12px;overflow:auto;padding:12px;background:var(--bg)}
 .pane h4{margin:10px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 .pane h4:first-child{margin-top:0}
@@ -164,7 +170,7 @@ table.board{border-collapse:separate;border-spacing:3px;width:100%;min-width:560
 .props td:last-child{font-family:var(--mono);overflow-wrap:anywhere}
 .otitle{font-size:16px;font-weight:700;margin:2px 0}
 /* agent */
-.ag{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;height:calc(100vh - 120px);min-height:560px}
+.ag{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;height:calc(100dvh - 120px);min-height:560px}
 @media(max-width:1100px){.ag{grid-template-columns:minmax(0,1fr);height:auto}}
 .chat{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:520px}
 .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--panel)}
@@ -212,16 +218,52 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font-size:15px}
 #loading b{font-family:var(--mono)}
 .sample{font-size:12px;color:var(--mute)}
+/* 태블릿(iPad 가로·세로)·폰: 사이드바를 상단 바로 접고 본문만 스크롤 */
+@media(max-width:1240px){
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ aside{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));overflow:visible;z-index:5}
+ aside h1{display:none}
+ .lf{display:none}.ls{display:inline}
+ aside .sub,.clock .note{display:none}
+ nav{flex-direction:row;gap:2px;overflow-x:auto;scrollbar-width:none}
+ nav a{flex:none;padding:6px 10px;min-height:40px}
+ .clock{margin:0 0 0 auto;padding:6px 10px;grid-template-columns:auto minmax(120px,1fr) auto;align-items:center;gap:10px;flex:1 1 360px;max-width:620px}
+ .clock .now b{font-size:19px}
+ .clock button,.clock select{min-height:38px}
+ main{padding-bottom:env(safe-area-inset-bottom)}
+ .flow{min-width:640px;gap:10px 20px}
+ .ex{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"c c" "l r";height:auto}
+ .ex .canvas{grid-area:c;height:clamp(460px,calc(100dvh - 190px),720px)}
+ #exLeft{grid-area:l;max-height:460px}#exRight{grid-area:r;max-height:460px}
+ .ag{grid-template-columns:minmax(0,1fr);height:auto}
+ .chat{height:clamp(520px,calc(100dvh - 190px),900px)}
+ .ag>.pane{max-height:360px}
+}
+@media(max-width:1240px) and (orientation:landscape){
+ /* iPad 가로: 탐색기는 그래프 + 속성 패널을 나란히, 바로가기는 아래로 */
+ .ex{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"c r" "l l"}
+ .ex .canvas{height:calc(100dvh - 150px);min-height:460px}
+ #exRight{max-height:calc(100dvh - 150px)}
+ #exLeft{max-height:none}
+ .ag{grid-template-columns:minmax(0,1fr) 260px;height:calc(100dvh - 150px)}
+ .chat{height:auto}
+ .ag>.pane{max-height:none}
+}
 @media(max-width:860px){
- body{overflow:auto}
- .app{grid-template-columns:minmax(0,1fr);height:auto}
- aside{position:sticky;top:0;z-index:5;flex-direction:column;padding:10px 12px;gap:8px}
- aside h1,aside .sub{display:none}
- nav{flex-direction:row;overflow-x:auto}
- nav a{flex:none;padding:8px 10px}
- .clock{margin:0;padding:8px;grid-template-columns:minmax(0,1fr)}
- .clock .note{display:none}
- main{height:auto;overflow:visible}
+ nav{flex:1 1 100%}
+ .clock{flex:1 1 100%;max-width:none;margin:0}
+}
+@media(max-width:560px){
+ .clock{grid-template-columns:auto minmax(0,1fr)}
+ .clock .row{grid-column:1/-1}
+ .ex{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "r" "l"}
+}
+/* 손가락 조작: 슬라이더 손잡이를 키운다 */
+@media(pointer:coarse){
+ .clock input[type=range]{height:32px}
+ .tl button{min-height:44px}
+ .seg button{min-height:40px}
+ .btn.sm{min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -233,10 +275,10 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
   <h1>가맹점 경쟁·집적 온톨로지</h1>
   <p class="sub">설계서 v1.2 · 합성 샘플 데이터</p>
   <nav>
-    <a href="#flow" data-v="flow"><svg viewBox="0 0 24 24"><path d="M3 6h5v4H3zM16 4h5v4h-5zM16 14h5v4h-5zM8 8h4v8h4M12 6h4"/></svg>데이터 흐름 상황판</a>
-    <a href="#explorer" data-v="explorer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18.5" cy="18.5" r="2"/><path d="M6 7l4 3.5M18 7l-4 3.5M7.3 17.6l3-3.8M17 17l-3-3.3"/></svg>온톨로지 탐색기</a>
-    <a href="#agent" data-v="agent"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>온톨로지 AI 에이전트<span class="badge" id="nbPend"></span></a>
-    <a href="#schema" data-v="schema"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8M8 7h5"/></svg>스키마·아키텍처</a>
+    <a href="#flow" data-v="flow"><svg viewBox="0 0 24 24"><path d="M3 6h5v4H3zM16 4h5v4h-5zM16 14h5v4h-5zM8 8h4v8h4M12 6h4"/></svg><span class="lf">데이터 흐름 상황판</span><span class="ls">상황판</span></a>
+    <a href="#explorer" data-v="explorer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18.5" cy="18.5" r="2"/><path d="M6 7l4 3.5M18 7l-4 3.5M7.3 17.6l3-3.8M17 17l-3-3.3"/></svg><span class="lf">온톨로지 탐색기</span><span class="ls">탐색기</span></a>
+    <a href="#agent" data-v="agent"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg><span class="lf">온톨로지 AI 에이전트</span><span class="ls">AI 에이전트</span><span class="badge" id="nbPend"></span></a>
+    <a href="#schema" data-v="schema"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8M8 7h5"/></svg><span class="lf">스키마·아키텍처</span><span class="ls">스키마</span></a>
   </nav>
   <div class="clock" id="clock">
     <div class="now"><b id="ckP">2026-01</b><span class="live"><i></i><span id="ckS">재생 중</span></span></div>
@@ -256,7 +298,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
   <div class="kpis" id="kpis"></div>
   <div class="card" style="margin-bottom:14px">
     <h3>원천에서 액션까지 <span class="mute" id="flowNote"></span></h3>
-    <div class="flowwrap"><div class="flow" id="flow"></div></div>
+    <div class="flowwrap"><div class="flow" id="flowGrid"></div></div>
     <div class="ndetail" id="ndetail"></div>
   </div>
   <div class="grid2">
@@ -571,13 +613,13 @@ const nodeVal = (n, t) => n.rule ? ruleCount(n.rule, t) : n.v(D.flow[t]);
 
 function buildFlow() {
   const heads = ['원천 데이터셋', '중간 집계 지표', '온톨로지 객체·링크', '규칙·액션 (이번 달 발동)'];
-  $('#flow').innerHTML = `<svg class="wires" id="wires"></svg>` + heads.map((h, c) => `<div class="fcol"><div class="colh">${h}</div>${FN.filter(n => n.c === c).map(n =>
+  $("#flowGrid").innerHTML = `<svg class="wires" id="wires"></svg>` + heads.map((h, c) => `<div class="fcol"><div class="colh">${h}</div>${FN.filter(n => n.c === c).map(n =>
     `<button class="fn${n.rule ? ' rule' : ''}" id="fn-${n.id}" data-n="${n.id}"><span class="nm">${esc(n.nm)}</span><span class="lb">${esc(n.lb)}</span><span class="ct"><b></b><small></small></span></button>`).join('')}</div>`).join('');
-  $('#flow').addEventListener('click', e => { const b = e.target.closest('.fn'); if (!b) return; S.selNode = S.selNode === b.dataset.n ? null : b.dataset.n; paintFlow(); });
-  const ro = new ResizeObserver(drawWires); ro.observe($('#flow'));
+  $("#flowGrid").addEventListener('click', e => { const b = e.target.closest('.fn'); if (!b) return; S.selNode = S.selNode === b.dataset.n ? null : b.dataset.n; paintFlow(); });
+  const ro = new ResizeObserver(drawWires); ro.observe($("#flowGrid"));
 }
 function drawWires() {
-  const host = $('#flow'), hb = host.getBoundingClientRect(), svg = $('#wires');
+  const host = $("#flowGrid"), hb = host.getBoundingClientRect(), svg = $('#wires');
   const hl = lineageSet(S.selNode);
   svg.innerHTML = FE.map(([a, b]) => {
     const A = $(`#fn-${a}`).getBoundingClientRect(), B = $(`#fn-${b}`).getBoundingClientRect();
@@ -1019,6 +1061,7 @@ function renderAll(pulse) {
 }
 function route() {
   const v = (location.hash || '#flow').slice(1); S.view = ['flow', 'explorer', 'agent', 'schema'].includes(v) ? v : 'flow';
+  if (S.shown !== S.view) { $('#main').scrollTop = 0; S.shown = S.view; }
   document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + S.view));
   document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   renderAll();
@@ -1061,6 +1104,8 @@ function bind() {
   $('#msgs').innerHTML = `<div class="msg bot"><div class="bubble"><p>상권·가맹점·업종 온톨로지에 연결된 에이전트입니다. 기준월은 왼쪽 시계를 따릅니다. 아래 추천 질문을 누르거나 직접 물어보세요.</p></div></div>`;
 }
 
+let rsz = null;
+window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (D) renderAll(false); }, 180); });
 load().then(d => {
   D = d; index(); buildFlow(); renderLegend(); bind();
   $('#loading').remove();
