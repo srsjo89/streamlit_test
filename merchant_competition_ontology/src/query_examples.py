@@ -1,4 +1,4 @@
-"""온톨로지 질의 예제 (설계서 v1.1 §5, §7).
+"""온톨로지 질의 예제 (설계서 v1.2 §5, §7).
 
 실행:  python -m src.query_examples --out output
 """
@@ -25,7 +25,7 @@ def load_output(out_dir: Path) -> dict[str, pd.DataFrame]:
 
 
 def regime_board(d: dict[str, pd.DataFrame], category_id: str = "CAFE") -> pd.DataFrame:
-    """Q1. 최근 7개 기간의 상권별 국면 보드."""
+    """Q1. 최근 7개 기간의 상권별 국면 보드. 롤업은 category_id='MID:<중분류>'로 조회한다."""
     acs = d["AreaCategorySnapshot"]
     x = acs[acs["category_id"] == category_id]
     x = x[x["t"] >= x["t"].max() - 6]
@@ -53,8 +53,9 @@ def trace_over_competition(d: dict[str, pd.DataFrame], area_id: str, category_id
     members = ims.loc[ims["target_id"] == snap["snapshot_id"], "source_id"]
     mps = d["MerchantPeriodSnapshot"].set_index("snapshot_id").loc[members].reset_index()
     pressure = mps.sort_values("competition_pressure_idx", ascending=False)[
-        ["merchant_id", "lifecycle_stage", "competition_pressure_idx", "new_competitors_90d",
-         "relative_sales_ratio", "sales_excess_yoy", "risk_level"]].head(5)
+        ["merchant_id", "lifecycle_stage", "structural_pressure_idx", "competition_pressure_idx",
+         "pressure_observed_share", "new_competitors_90d", "relative_sales_ratio", "sales_excess_yoy",
+         "customer_excess_yoy", "cross_shop_rate_competitor", "risk_level"]].head(5)
     merchants = d["Merchant"]
     t_end = pd.Period(period_key, "M").end_time.normalize()
     entrants = merchants[(merchants["area_id"] == area_id) & (merchants["category_id"] == category_id)
@@ -72,6 +73,8 @@ def trace_over_competition(d: dict[str, pd.DataFrame], area_id: str, category_id
         "same_store_growth_vs_baseline": (round(float(snap["same_store_sales_growth_yoy"]), 2),
                                           round(float(snap["base_same_store_growth"]), 2)),
         "dilution_gap": round(float(snap["dilution_gap"]), 2),
+        "customer_base_excess": snap["customer_base_excess"],
+        "multi_homing_excess": snap["multi_homing_excess"],
         "top_pressure_merchants": pressure,
         "entrants_last_12m": len(entrants),
     }
@@ -95,6 +98,26 @@ def risk_list(d: dict[str, pd.DataFrame], period_key: str | None = None) -> pd.D
     x = mps[(mps["period_key"] == period_key) & mps["risk_level"].isin(["high_risk", "watch"])]
     return x[["merchant_id", "area_id", "category_id", "risk_level", "relative_sales_ratio",
               "sales_excess_yoy", "risk_reasons"]].sort_values(["risk_level", "relative_sales_ratio"])
+
+
+def shared_customers(d: dict[str, pd.DataFrame], merchant_id: str, period_key: str, top: int = 5) -> pd.DataFrame:
+    """Q6. 특정 점포와 고객을 가장 많이 공유하는 점포 (SHARES_CUSTOMERS_WITH)."""
+    s = d["SHARES_CUSTOMERS_WITH"]
+    s = s[(s["period_key"] == period_key) & ((s["source_id"] == merchant_id) | (s["target_id"] == merchant_id))].copy()
+    s["other_id"] = s["source_id"].where(s["target_id"] == merchant_id, s["target_id"])
+    mine_is_i = s["source_id"] == merchant_id
+    s["share_of_my_customers"] = s["overlap_ratio_i"].where(mine_is_i, s["overlap_ratio_j"])
+    return s.sort_values("overlap_lift", ascending=False)[
+        ["other_id", "category_pair_relation", "has_structural_link", "distance_m", "shared_customers_r3m",
+         "share_of_my_customers", "overlap_lift", "same_day_lift", "nonsame_day_lift"]].head(top)
+
+
+def discovered_relations(d: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Q7. 관측 데이터가 제안하는 업종 관계 갱신 후보 (§5.4)."""
+    a = d["alerts"]
+    a = a[a["rule_id"] == "Discover_Category_Relation"]
+    det = pd.DataFrame([json.loads(x) for x in a["details"]], index=a.index)
+    return pd.concat([a[["period_key", "target_id"]], det.drop(columns=["action"], errors="ignore")], axis=1)
 
 
 def main() -> None:
@@ -126,6 +149,15 @@ def main() -> None:
     print(anchors(d))
     print("\n[Q5] 위험 점포 (최근 기간)")
     print(risk_list(d))
+    mid_board = regime_board(d, "MID:디저트/베이커리")
+    if not mid_board.empty:
+        print("\n[Q1b] 중분류 롤업 국면 보드 (MID:디저트/베이커리)")
+        print(mid_board.apply(lambda c: c.str.replace("_", " ").str[:14]))
+    if "SHARES_CUSTOMERS_WITH" in d and not zone.empty:
+        print(f"\n[Q6] {mid} 와 고객을 공유하는 점포 ({z['period_key']})")
+        print(shared_customers(d, mid, z["period_key"]))
+    print("\n[Q7] 업종 관계 갱신 후보")
+    print(discovered_relations(d))
     print("\n[자기잠식 경보]")
     a = d["alerts"]
     for r in a[a["rule_id"] == "Detect_SameBrand_Cannibalization"].itertuples():

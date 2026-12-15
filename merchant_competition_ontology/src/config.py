@@ -40,7 +40,7 @@ SS_DECLINE_TH = -5.0
 CLOSURE_EXCESS_TH = 2.0
 DEMAND_EMERGING_TH = 10.0
 SS_EMERGING_TH = 5.0
-OVER_MIN_SUPPORT_SIGNALS = 2
+OVER_MIN_SUPPORT_SIGNALS = 2  # 고객 지표 미관측 시 a~c 3개 중 필요 개수
 # 신뢰도 margin 정규화 스케일: 성장률·비율(%p), 백분위.
 # 점포 순증감률은 소수 점포의 개·폐업으로 정해지는 이산 지표라 margin 산출에서 제외한다
 # (예: 진입이 없는 포화 상권은 net=0 이 정상인데, 경계값이라 신뢰도가 0이 되는 문제를 막는다).
@@ -56,3 +56,34 @@ CANNIBAL_LOOKBACK_MONTHS = 12
 CANNIBAL_POST_MONTHS = 3
 ANCHOR_TOP_PCTL = 0.9
 ANCHOR_RECOMMEND_MAX_PCTL = 0.5  # 추천 보완 업종: 해당 상권 밀도 백분위 상한
+
+# ===========================================================================
+# v1.2 추가 설정 (업종·고객·중복 구매)
+# ===========================================================================
+
+# --- 업종 롤업 (§3.7.3) ---
+ROLLUP_CONFIDENCE_FACTOR = 0.8
+ROLLUP_SAMPLE_REASONS = ("active_store_count", "same_store_count")
+
+# --- 고객 지표 기반 판정 (§3.7) ---
+OVER_MIN_SUPPORT_WITH_CUSTOMER = 3   # 고객 지표 관측 시 보조 신호 5개 중 필요 개수
+MULTI_HOMING_RISE_TH = 2.0           # %p
+NO_CUSTOMER_CONFIDENCE_FACTOR = 0.85
+
+# --- 쌍 공유 고객 (§3.2, §3.3) ---
+MIN_SHARED_CUSTOMERS = 5
+OVERLAP_LIFT_REF = 2.0
+COSHOP_LIFT_REF = 2.0
+OVERLAP_FACTOR_MIN = 0.5
+OVERLAP_FACTOR_MAX = 2.0
+COSHOP_LIFT_TH = 1.5
+ALTERNATION_LIFT_TH = 1.5
+CROSS_SHOP_RISE_TH = 3.0             # %p
+
+# --- 자기잠식 고객 이동 증거 (§5.2) ---
+CANNIBAL_MIGRATION_TH = 0.15
+CANNIBAL_MIGRATION_LOW = 0.05
+
+# --- 업종 관계 발견 (§5.4) ---
+RELATION_STABLE_MONTHS = 3
+MIN_PAIRS_FOR_RELATION = 10

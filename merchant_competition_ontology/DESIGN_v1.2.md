@@ -223,7 +223,7 @@ YoY와 R3M을 계산하려면 15개월 이상의 실적 이력이 필요하다. 
 | `expected_shared` | `u_i × u_j / U` | 두 점포 이용이 서로 무관할 때 기대되는 공유 고객 수 |
 | `overlap_lift` | `s / expected_shared` | 1보다 크면 우연보다 고객을 더 많이 공유함. 점포 규모의 영향을 제거한 비교 지표 |
 | `same_day_ratio` | `s_same_day / s` | 공유 고객 중 같은 날 함께 이용한 비중. 높으면 동반 소비(보완), 낮으면 날을 바꿔 번갈아 이용(대체) |
-| `same_day_lift` | `s_same_day / (u_i × u_j / U_day)` | 동반 이용의 기대 대비 배수. `U_day`는 월 고유 고객 × 평균 방문일 비율로 근사 |
+| `same_day_lift` | `s_same_day / (expected_shared × p_day)` | 동반 이용의 기대 대비 배수. `p_day = Σ s_same_day / Σ s` 를 같은 상권·월의 관측 쌍 전체로 풀링한 값(무작위로 공유된 고객이 같은 날 두 점포를 이용할 확률) |
 | `nonsame_day_lift` | `(s − s_same_day) / (expected_shared − expected_same_day)` | 날을 바꿔 번갈아 이용하는 정도. 대체 관계의 관측 증거 |
 | `overlap_change_yoy` | `jaccard(t) − jaccard(t−12)` (%p) | 고객 공유의 증가 여부 |
 | `overlap_observed` | BOOLEAN | 마스킹 없이 관측됨 |
@@ -385,6 +385,10 @@ G5. TRANSITIONAL
 
 #### 3.7.3 업종 롤업 판정 — **(v1.2 신규)**
 - 소분류 스냅샷이 `INSUFFICIENT_DATA`이고 사유가 표본 부족(점포 수·동일점포 수)이면, 같은 상권의 중분류(`category_mid`) 단위로 다시 판정한다.
+- 롤업 스냅샷은 다음 경우에는 만들지 않는다 (구현 중 확정):
+  - 부족 사유에 이력 부족(`history_months`)이나 기준선 부재가 포함된 경우. 중분류로 합쳐도 해소되지 않는다.
+  - 중분류에 소분류가 하나뿐인 경우. 롤업 결과가 소분류와 같다.
+- 롤업 스냅샷에는 고객 지표가 없다(`raw_area_category_customers`가 소분류 단위이고, 소분류 고객 수를 더하면 중복이 생긴다). 따라서 롤업 판정은 고객 조건 없이 이뤄지고 `customer_factor`가 함께 적용된다.
 - 중분류 스냅샷의 키는 `{area_id}__MID:{category_mid}__{period_key}`이고 `category_level = 'mid'`이다.
 - 중분류 안에 대체 그룹이 여러 개 있으면 경쟁 강도가 과대평가될 수 있다. 그래서 롤업 스냅샷의 국면 신뢰도에 `ROLLUP_CONFIDENCE_FACTOR`(기본 0.8)를 곱한다.
 - 경보 규칙 5.1은 소분류 스냅샷을 우선 적용하고, 소분류가 판정 불가일 때만 롤업 스냅샷을 적용한다.
@@ -495,7 +499,9 @@ G5. TRANSITIONAL
     | :--- | :--- | :--- |
     | `STRONG` | `migration_ratio >= CANNIBAL_MIGRATION_TH` AND `customer_excess_yoy <= CANNIBAL_EXCESS_TH` | 고객이 실제로 신규 점포로 옮겨감 |
     | `SALES_ONLY` | 공유 고객 데이터가 관측되지 않음 | 매출 하락만 확인 |
+    | `MODERATE` | 관측됐고 위 두 조건 모두에 해당하지 않음 (예: 이동 비중은 중간, 또는 이동은 크지만 고객 수 초과 감소가 약함) | 고객 이동이 일부 확인됨 (구현 중 추가) |
     | `WEAK` | 관측은 됐지만 `migration_ratio < CANNIBAL_MIGRATION_LOW` | 매출 하락이 고객 이동으로 설명되지 않음. 다른 원인 점검 필요 |
+  - `customer_excess_yoy` = 기존 점포 고객 수 YoY − 같은 상권 × 업종 동일점포 고객 성장률 (%p)
 - **액션:** 브랜드 본사·영업 담당자 대상 경고를 생성한다. 경고에는 두 점포, 거리, 보호 반경, 초과 하락폭, `migration_ratio`, `evidence_level`을 포함한다. `WEAK`는 경고 대신 참고 알림으로 분류한다.
 
 ### 5.3 `Identify_Agglomeration_Anchor` (집적 시너지 앵커 식별)
@@ -560,23 +566,30 @@ G5. TRANSITIONAL
 ```text
 merchant_competition_ontology/
 ├── DESIGN_v1.1.md / DESIGN_v1.2.md
+├── README.md
 ├── schemas/
-│   ├── raw_datasets.sql              # v1.2: category_code_map, 고객·공유 고객 데이터셋 추가 예정
-│   ├── aggregated_metrics.sql        # v1.2: 쌍 관측 지표, 업종 관측 친화도 추가 예정
-│   └── ontology_model.json           # v1.2: SHARES_CUSTOMERS_WITH, 업종·고객 속성 추가 예정
+│   ├── raw_datasets.sql              # 원시 데이터셋 DDL (업종코드 매핑, 고객·공유 고객 포함)
+│   ├── aggregated_metrics.sql        # 중간 집계 계약 (쌍 관측 지표, 업종 관측 친화도 포함)
+│   └── ontology_model.json           # 객체·링크·액션 정의 (scripts/export_ontology_model.py 로 생성)
+├── scripts/
+│   └── export_ontology_model.py
 ├── src/
 │   ├── config.py
-│   ├── generate_sample_data.py       # v1.2: 업종코드·고객·공유 고객 생성 추가 예정
-│   ├── compute_metrics.py            # v1.2: 고객 지표·관측 보정 추가 예정
-│   ├── customer_overlap.py           # (v1.2 신규 예정) §3.2, §3.3
-│   ├── regime.py                     # v1.2: 보조 신호 5종, 롤업, customer_factor 추가 예정
-│   ├── build_ontology.py             # v1.2: 규칙 5.2~5.4 확장 예정
+│   ├── generate_sample_data.py       # 시나리오 목업 데이터 (--no-customers 로 고객 데이터 제외)
+│   ├── compute_metrics.py            # §3.0, §3.1, §3.4~§3.7
+│   ├── customer_overlap.py           # §3.2, §3.3
+│   ├── regime.py                     # §3.7 결정 트리
+│   ├── build_ontology.py             # §4 객체·링크, §5 규칙 4종
 │   └── query_examples.py
 └── tests/
     └── test_competition_ontology.py
 ```
 
-**구현 현황:** v1.1 범위는 구현되어 있다(커밋 완료, 테스트 미작성). 샘플 데이터에서 집적·과열·포화·성장 네 상권이 의도한 국면으로 판정되고, 자기잠식이 탐지되는 것을 확인했다. v1.2 추가분은 이 설계서를 확정한 뒤 구현한다.
+**구현 현황:** v1.2 범위가 구현되어 있고 아래 테스트가 모두 통과한다. 샘플 데이터 기준 결과:
+- 집적·과열·포화·성장 네 상권이 의도한 국면으로 판정된다. 과열 상권은 보조 신호 5개를 모두 충족한다(고객 기반 −6.8%p, 복수 이용 +17.8%p).
+- 자기잠식 1건이 `STRONG`(migration_ratio 0.26, 고객 초과 감소 −21%p)으로 탐지된다.
+- 마스터에 없는 업종 관계 2건(베이커리–카페 보완, 카페–편의점 대체)이 발견 후보로 보고된다.
+- 고객 데이터를 빼고 돌리면 과열 상권은 그대로 과열로 판정되고, 신뢰도는 0.85 이하로 낮아지며, 자기잠식 증거는 `SALES_ONLY`가 된다.
 
 ### 필수 테스트 케이스
 v1.1 항목:
@@ -591,13 +604,14 @@ v1.1 항목:
 
 v1.2 추가 항목:
 
-9. **제로섬 구분:** 점포 수와 매출 변화는 같지만, 고유 고객 수는 그대로이고 복수 이용률만 오르는 상권은 `OVER_COMPETITION`으로, 고유 고객 수가 늘어나는 상권은 `AGGLOMERATION_SYNERGY`로 판정되는가
+9. **제로섬 구분:** 점포 수와 매출 변화는 같지만, 고유 고객 수는 그대로이고 복수 이용률만 오르는 상권은 `OVER_COMPETITION`으로 판정되고, 고유 고객 수가 늘어나는 상권은 `OVER_COMPETITION`으로 판정되지 않는가 (단위 테스트는 동일점포 매출 하락을 고정하므로 `AGGLOMERATION_SYNERGY`까지는 요구하지 않는다)
 10. **고객 지표 결측 폴백:** 고객 데이터를 빼면 보조 신호 필요 개수가 2개(3개 중)로 바뀌고, 신뢰도에 할인 계수가 적용되는가
 11. **lift 계산:** 규모가 다른 두 쌍이 같은 `overlap_lift`를 가질 때 `overlap_ratio`는 달라지는가 (비대칭 비중과 규모 보정 지표가 구분되는지)
 12. **마스킹:** 마스킹된 셀은 0이 아니라 결측으로 처리되어 `overlap_factor = 1.0`이 되는가
-13. **자기잠식 증거 수준:** 고객 이동 유/무/미관측 시나리오가 각각 `STRONG` / `WEAK` / `SALES_ONLY`로 분류되는가
+13. **자기잠식 증거 수준:** 고객 이동 유/중간/무/미관측 시나리오가 각각 `STRONG` / `MODERATE` / `WEAK` / `SALES_ONLY`로 분류되는가
 14. **업종 롤업:** 소분류 표본이 부족한 상권이 중분류로 판정되고, 신뢰도 할인이 적용되는가
 15. **업종 매핑:** `UNMAPPED` 점포가 쌍 관계와 판정에서 제외되는가
+16. **업종 관계 발견:** 마스터에 없는 보완·대체 관계가 3개월 연속 관측되면 한 번 보고되고, 마스터와 일치하는 관계는 보고되지 않는가
 
 ---
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "temporal_link_convention": {
     "fields": [
       "link_id",
@@ -7,7 +7,8 @@
       "valid_to"
     ],
     "as_of_predicate": "valid_from <= d AND (valid_to IS NULL OR valid_to > d)",
-    "versioning": "SCD Type 2: 판정·가중치에 영향을 주는 속성이 바뀌면 기존 링크를 닫고 새 버전을 연다"
+    "versioning": "SCD Type 2: 판정·가중치에 영향을 주는 속성이 바뀌면 기존 링크를 닫고 새 버전을 연다",
+    "period_scoped": "관측 링크(SHARES_CUSTOMERS_WITH)는 유효기간 대신 period_key 로 조회한다"
   },
   "object_types": {
     "TradeArea": {
@@ -46,13 +47,21 @@
       "properties": [
         "merchant_name",
         "area_id",
+        "source_system",
+        "source_category_code",
+        "source_category_name",
         "category_id",
+        "category_assignment",
         "brand_id",
         "lat",
         "lon",
         "opened_date",
         "closed_date",
-        "status"
+        "status",
+        "category_major",
+        "category_mid",
+        "category_minor",
+        "substitute_group_id"
       ],
       "derived_latest_view": [
         "latest_snapshot_id",
@@ -68,12 +77,13 @@
         "t",
         "area_id",
         "category_id",
+        "category_mid",
+        "substitute_group_id",
         "sales_amount",
         "tx_count",
         "avg_ticket",
-        "unique_customer_est",
-        "repeat_customer_rate",
         "active_days",
+        "sales_r3m",
         "tenure_months",
         "lifecycle_stage",
         "is_same_store",
@@ -83,15 +93,32 @@
         "competitor_count_300m",
         "new_competitors_90d",
         "closed_competitors_90d",
+        "structural_pressure_idx",
+        "structural_synergy_idx",
+        "synergy_degree",
         "competition_pressure_idx",
         "complement_synergy_idx",
-        "synergy_degree",
-        "sales_r3m",
+        "coshop_degree",
+        "pressure_observed_share",
         "relative_sales_ratio",
         "sales_growth_yoy",
         "sales_excess_yoy",
         "avg_ticket_yoy_pct",
+        "unique_customer_est",
+        "customers_r3m",
+        "customer_growth_yoy",
+        "customer_excess_yoy",
+        "relative_customer_ratio",
+        "spend_per_customer",
+        "visits_per_customer",
+        "new_customer_share",
+        "repeat_customer_rate",
+        "cross_shop_rate_competitor",
+        "cross_shop_change_yoy",
+        "cross_shop_rate_complement",
+        "cross_shop_source",
         "area_category_snapshot_id",
+        "rollup_snapshot_id",
         "risk_level",
         "risk_reasons"
       ],
@@ -100,25 +127,28 @@
           "RAMP_UP",
           "MATURE"
         ],
-        "price_tier_source": [
-          "BRAND",
-          "DERIVED",
-          "DEFAULT"
-        ],
         "risk_level": [
           "not_evaluated",
           "normal",
           "watch",
           "high_risk"
+        ],
+        "cross_shop_source": [
+          "RAW",
+          "PAIR_MAX_APPROX"
         ]
       }
     },
     "AreaCategorySnapshot": {
       "primary_key": "snapshot_id",
       "key_format": "{area_id}__{category_id}__{period_key}",
+      "rollup_category_id_format": "MID:{category_mid}",
       "properties": [
         "area_id",
+        "category_level",
         "category_id",
+        "category_mid",
+        "category_major",
         "period_key",
         "t",
         "active_store_count",
@@ -137,24 +167,44 @@
         "avg_ticket_growth_yoy",
         "floating_pop_index",
         "floating_pop_growth_yoy",
+        "unique_customers_dedup",
+        "unique_customers_r3m",
+        "customer_base_growth_yoy",
+        "customers_per_store_growth_yoy",
+        "same_store_customer_growth_yoy",
+        "multi_homing_rate",
+        "multi_homing_index",
+        "multi_homing_change",
+        "external_inflow_share",
+        "customer_data_available",
         "baseline_scope",
         "base_same_store_growth",
         "base_demand_growth",
         "base_closure_rate_12m",
         "base_avg_ticket_growth",
         "base_floating_pop_growth",
+        "base_same_store_customer_growth",
+        "base_customer_base_growth",
+        "base_multi_homing_change",
         "ss_excess",
         "demand_excess",
         "closure_excess",
         "ticket_excess",
+        "customer_base_excess",
+        "multi_homing_excess",
         "market_regime",
         "regime_confidence",
         "nearest_regime",
         "regime_streak",
+        "insufficient_reasons",
         "regime_rule_trace",
         "alert_tags"
       ],
       "enums": {
+        "category_level": [
+          "minor",
+          "mid"
+        ],
         "market_regime": [
           "INSUFFICIENT_DATA",
           "OVER_COMPETITION",
@@ -162,14 +212,6 @@
           "AGGLOMERATION_SYNERGY",
           "SATURATED_STAGNANT",
           "TRANSITIONAL"
-        ],
-        "baseline_scope": [
-          "REGION",
-          "NATIONAL_AREA_TYPE"
-        ],
-        "alert_tags": [
-          "OVER_COMPETITION_ZONE",
-          "OVER_COMPETITION_PRECURSOR"
         ]
       }
     }
@@ -178,18 +220,24 @@
     "LOCATED_IN": {
       "source": "Merchant",
       "target": "TradeArea",
+      "directed": true,
       "properties": [],
       "temporal": true
     },
     "BELONGS_TO_CATEGORY": {
       "source": "Merchant",
       "target": "Category",
-      "properties": [],
+      "directed": true,
+      "properties": [
+        "source_category_code",
+        "category_assignment"
+      ],
       "temporal": true
     },
     "OPERATES_UNDER": {
       "source": "Merchant",
       "target": "Brand",
+      "directed": true,
       "properties": [
         "is_franchise"
       ],
@@ -198,6 +246,7 @@
     "BRAND_CATEGORY": {
       "source": "Brand",
       "target": "Category",
+      "directed": true,
       "properties": [],
       "temporal": false
     },
@@ -209,6 +258,9 @@
         "pair_key",
         "version",
         "distance_m",
+        "category_id_i",
+        "category_id_j",
+        "category_pair_relation",
         "competition_weight",
         "price_tier_gap",
         "is_exact_category",
@@ -227,22 +279,58 @@
         "pair_key",
         "version",
         "distance_m",
+        "category_id_i",
+        "category_id_j",
+        "category_pair_relation",
         "synergy_weight",
         "affinity_score"
       ],
       "temporal": true
     },
+    "SHARES_CUSTOMERS_WITH": {
+      "source": "Merchant",
+      "target": "Merchant",
+      "directed": false,
+      "properties": [
+        "pair_key",
+        "period_key",
+        "shared_customers_r3m",
+        "shared_same_day_r3m",
+        "overlap_ratio_i",
+        "overlap_ratio_j",
+        "jaccard",
+        "overlap_lift",
+        "same_day_ratio",
+        "same_day_lift",
+        "nonsame_day_lift",
+        "overlap_change_yoy",
+        "overlap_months_observed",
+        "overlap_factor",
+        "coshop_factor",
+        "distance_m",
+        "category_id_i",
+        "category_id_j",
+        "category_pair_relation",
+        "has_structural_link"
+      ],
+      "temporal": false,
+      "period_scoped": true
+    },
     "COMPLEMENTARY_TO": {
       "source": "Category",
       "target": "Category",
+      "directed": false,
       "properties": [
-        "affinity_score"
+        "affinity_score",
+        "score_source",
+        "affinity_score_observed"
       ],
       "temporal": false
     },
     "HAS_PERIOD_SNAPSHOT": {
       "source": "Merchant",
       "target": "MerchantPeriodSnapshot",
+      "directed": true,
       "properties": [
         "period_key"
       ],
@@ -251,14 +339,17 @@
     "IN_MARKET_STATE": {
       "source": "MerchantPeriodSnapshot",
       "target": "AreaCategorySnapshot",
+      "directed": true,
       "properties": [
-        "period_key"
+        "period_key",
+        "category_level"
       ],
       "temporal": false
     },
     "HAS_MARKET_STATE": {
       "source": "TradeArea",
       "target": "AreaCategorySnapshot",
+      "directed": true,
       "properties": [
         "period_key",
         "market_regime"
@@ -268,6 +359,7 @@
     "OBSERVES_CATEGORY": {
       "source": "AreaCategorySnapshot",
       "target": "Category",
+      "directed": true,
       "properties": [
         "period_key"
       ],
@@ -285,6 +377,7 @@
   },
   "actions": {
     "Flag_OverCompetition_Zone": {
+      "section": "5.1",
       "reads": [
         "AreaCategorySnapshot",
         "IN_MARKET_STATE",
@@ -293,29 +386,54 @@
       "writes": [
         "AreaCategorySnapshot.alert_tags",
         "MerchantPeriodSnapshot.risk_level",
-        "MerchantPeriodSnapshot.risk_reasons"
-      ]
+        "MerchantPeriodSnapshot.risk_reasons",
+        "alerts"
+      ],
+      "note": "롤업(mid) 경보는 소분류 판정이 INSUFFICIENT_DATA 인 점포에만 적용"
     },
     "Detect_SameBrand_Cannibalization": {
+      "section": "5.2",
       "reads": [
         "COMPETES_WITH",
+        "SHARES_CUSTOMERS_WITH",
         "MerchantPeriodSnapshot",
         "AreaCategorySnapshot"
       ],
       "writes": [
         "alerts"
+      ],
+      "evidence_levels": [
+        "STRONG",
+        "MODERATE",
+        "WEAK",
+        "SALES_ONLY"
       ]
     },
     "Identify_Agglomeration_Anchor": {
+      "section": "5.3",
       "reads": [
         "AreaCategorySnapshot",
         "SYNERGIZES_WITH",
+        "SHARES_CUSTOMERS_WITH",
         "MerchantPeriodSnapshot",
-        "COMPLEMENTARY_TO"
+        "COMPLEMENTARY_TO",
+        "category_affinity_observed"
       ],
       "writes": [
         "alerts"
       ]
+    },
+    "Discover_Category_Relation": {
+      "section": "5.4",
+      "reads": [
+        "category_affinity_observed",
+        "SHARES_CUSTOMERS_WITH",
+        "COMPLEMENTARY_TO"
+      ],
+      "writes": [
+        "alerts"
+      ],
+      "note": "마스터 자동 갱신 없음. 검토 후보로만 보고"
     }
   }
 }

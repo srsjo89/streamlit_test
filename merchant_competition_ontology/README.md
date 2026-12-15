@@ -1,0 +1,58 @@
+# 관계 기반 경쟁·집적 온톨로지 (v1.2)
+
+카드 가맹점 간 **경쟁·보완·고객 공유** 관계를 온톨로지로 표현하고, 상권 × 업종별 시장 국면
+(과열경쟁 / 집적 시너지 / 포화 정체 / 성장 / 과도기)을 판정하는 파이프라인입니다.
+설계는 [DESIGN_v1.2.md](DESIGN_v1.2.md)를 기준으로 합니다.
+
+## 실행
+
+Python 3.11 이상, pandas, numpy, pytest가 필요합니다. 아래 명령은 모두 이 디렉터리에서 실행합니다.
+
+1. 시나리오 목업 데이터를 생성합니다. `--no-customers`를 붙이면 고객 데이터 없이 생성합니다.
+
+```bash
+python -m src.generate_sample_data --out data/raw
+```
+
+2. 지표를 계산하고, 온톨로지 객체·링크를 만들고, 규칙을 실행합니다.
+
+```bash
+python -m src.build_ontology --raw data/raw --out output
+```
+
+3. 질의 예제를 실행합니다. 국면 보드, 과열 원인 역추적, as-of 경쟁 구도, 앵커, 위험 점포, 공유 고객, 업종 관계 후보를 보여줍니다.
+
+```bash
+python -m src.query_examples --out output
+```
+
+4. 테스트를 실행합니다.
+
+```bash
+python -m pytest -q
+```
+
+5. 객체·링크 정의를 바꿨다면 `schemas/ontology_model.json`을 다시 생성합니다.
+
+```bash
+python -m scripts.export_ontology_model --out output
+```
+
+## 출력 (`output/`)
+
+| 경로 | 내용 |
+| :--- | :--- |
+| `objects/*.csv` | TradeArea, Category, Brand, Merchant, MerchantPeriodSnapshot, AreaCategorySnapshot |
+| `links/*.csv` | 구조 링크(SCD2 유효기간)와 관측 링크 `SHARES_CUSTOMERS_WITH`(기간 단위) |
+| `alerts.csv` | 규칙 5.1~5.4 경보. 상세 내용은 `details` 열에 JSON으로 들어 있습니다 |
+| `category_affinity_observed.csv` | 권역 × 업종 조합의 관측 친화도 |
+| `summary.json` | 객체·링크·경보 건수와 업종 매핑 품질 보고 |
+
+## 실제 데이터로 바꿀 때
+
+- `schemas/raw_datasets.sql`의 테이블을 같은 이름의 CSV로 `--raw` 디렉터리에 넣습니다.
+- 다음 세 개는 선택 항목입니다. 없으면 고객 조건 없이 판정하고 신뢰도를 할인합니다.
+  - `raw_category_code_map`
+  - `raw_area_category_customers`
+  - `raw_merchant_pair_customer_overlap`
+- 임계값은 모두 `src/config.py`에 있습니다.
