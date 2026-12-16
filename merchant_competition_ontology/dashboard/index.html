@@ -1305,9 +1305,14 @@ function dvRender() {
 function dvCsv() {
   const q = v => v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
   const txt = '﻿' + [DV.cols.map(c => c[0]), ...DV.rows].map(r => r.map(q).join(',')).join('\n');
-  const a = document.createElement('a');
+  const filename = `${DV.def.source}${DV.def.kind === 'live' || DV.def.kind === 'static' || DV.all ? '' : '_' + PER[DV.t]}.csv`;
+  if (DV.dl) { // Claude 아티팩트 뷰어: 저장은 downloads 기능을 거친다
+    DV.dl.save({filename, data: txt}).catch(() => { $('#dvCount').textContent = 'CSV 저장이 취소되었거나 허용되지 않았습니다.'; });
+    return;
+  }
+  const a = document.createElement('a'); // 로컬 서버로 열었을 때
   a.href = URL.createObjectURL(new Blob([txt], {type: 'text/csv;charset=utf-8'}));
-  a.download = `${DV.def.source}${DV.def.kind === 'live' || DV.def.kind === 'static' || DV.all ? '' : '_' + PER[DV.t]}.csv`;
+  a.download = filename;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 function bindViewer() {
@@ -1327,6 +1332,8 @@ function bindViewer() {
   $('#dvPgPrev').addEventListener('click', () => { DV.page--; dvRender(); $('#dvGrid').scrollTop = 0; });
   $('#dvPgNext').addEventListener('click', () => { DV.page++; dvRender(); $('#dvGrid').scrollTop = 0; });
   $('#dvCsv').addEventListener('click', dvCsv);
+  // 아티팩트로 열렸으면 downloads 기능을 쓴다. 쓸 수 없는 보기(링크만 받은 외부인 등)에서는 버튼을 숨긴다
+  if (window.claude?.use) window.claude.use('downloads').then(dl => { DV.dl = dl; if (!dl) $('#dvCsv').hidden = true; }).catch(() => { $('#dvCsv').hidden = true; });
 }
 
 let rsz = null;
