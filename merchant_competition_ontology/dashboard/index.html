@@ -167,6 +167,7 @@ table.board{border-collapse:separate;border-spacing:3px;width:100%;min-width:560
 .strip{display:grid;grid-template-columns:repeat(var(--n,21),minmax(0,1fr));gap:2px;margin:6px 0 2px}
 .strip i{height:14px;border-radius:2px;background:var(--none)}
 .strip i.cur{outline:2px solid var(--ink)}
+#board th .aid{display:block;font-size:10px;color:var(--mute,#64748b);font-weight:400}
 /* feed */
 .feed{max-height:330px;overflow:auto;display:grid;gap:0;font-size:13px}
 .ev{display:grid;grid-template-columns:62px 18px minmax(0,1fr);gap:6px;padding:6px 2px;border-top:1px solid var(--line);align-items:start}
@@ -316,7 +317,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
 <div class="app" id="app">
 <aside>
   <h1>가맹점 경쟁·집적 온톨로지</h1>
-  <p class="sub">설계서 v1.2 · 합성 샘플 데이터</p>
+  <p class="sub">설계서 v1.2 · 합성 샘플 데이터 · 상권 이름은 실제 지명만 빌렸고 수치는 실제와 무관합니다</p>
   <nav>
     <a href="#flow" data-v="flow"><svg viewBox="0 0 24 24"><path d="M3 6h5v4H3zM16 4h5v4h-5zM16 14h5v4h-5zM8 8h4v8h4M12 6h4"/></svg><span class="lf">데이터 흐름 상황판</span><span class="ls">상황판</span></a>
     <a href="#explorer" data-v="explorer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18.5" cy="18.5" r="2"/><path d="M6 7l4 3.5M18 7l-4 3.5M7.3 17.6l3-3.8M17 17l-3-3.3"/></svg><span class="lf">온톨로지 탐색기</span><span class="ls">탐색기</span></a>
@@ -359,7 +360,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
     <div class="card"><h3>실시간 온톨로지 변경 로그</h3><div class="feed" id="feed"></div></div>
     <div class="card"><h3>승인 대기 액션 <span class="mute">에이전트가 호출한 쓰기 액션은 사람이 승인해야 실행됩니다</span></h3><div class="queue" id="queue"></div></div>
   </div>
-  <p class="sample">모든 수치는 시나리오(집적·과열·포화·성장 상권, 자기잠식 1건, 숨은 업종 관계 2건)를 심어 둔 합성 데이터입니다.</p>
+  <p class="sample">모든 수치는 시나리오(연남동 집적, 강남역·가로수길 과열, 성수동 집적→과열 전환, 신촌 포화, 마곡 성장, 합정·문정 자기잠식 2건, 숨은 업종 관계 2건)를 심어 둔 합성 데이터입니다. 지명은 알아보기 쉽게 빌려 썼을 뿐 실제 상권의 매출·점포 현황과 관계없습니다.</p>
 </section>
 
 <!-- 2. 탐색기 -->
@@ -391,7 +392,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
     <div class="chat">
       <div class="msgs" id="msgs"></div>
       <div class="chips" id="chips"></div>
-      <form class="ask" id="ask"><input id="q" autocomplete="off" placeholder="예: A_SAT 상권 한식은 지금 어떤 상태야?" aria-label="질문"><button class="btn pri">보내기</button></form>
+      <form class="ask" id="ask"><input id="q" autocomplete="off" placeholder="예: 신촌 편의점은 지금 어떤 상태야?" aria-label="질문"><button class="btn pri">보내기</button></form>
     </div>
     <div class="pane" style="border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto">
       <h4 style="margin-top:0">용어 사전 (정규화 규칙)</h4>
@@ -408,7 +409,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
   <div class="sc">
     <div class="card mx"><h3>같은 질문, 세 가지 방식</h3>
       <table><thead><tr><th>질문 / 기준</th><th>LLM 단독</th><th>RAG (문서 검색)</th><th>온톨로지 + 에이전트</th></tr></thead><tbody>
-      <tr><td>"A_OVER 카페는 지금 과열인가?"</td><td class="b">학습 시점 지식으로 추측. 상권별 수치 없음</td><td class="m">보고서에 '과열' 표현이 있으면 인용. 기준월이 섞일 수 있음</td><td class="g">기준월 스냅샷의 국면·신뢰도·근거 조건을 그대로 반환</td></tr>
+      <tr><td>"강남역 카페는 지금 과열인가?"</td><td class="b">학습 시점 지식으로 추측. 상권별 수치 없음</td><td class="m">보고서에 '과열' 표현이 있으면 인용. 기준월이 섞일 수 있음</td><td class="g">기준월 스냅샷의 국면·신뢰도·근거 조건을 그대로 반환</td></tr>
       <tr><td>"왜 과열로 봤나?"</td><td class="b">그럴듯한 이유 생성</td><td class="m">문서 문장 요약. 계산 근거 없음</td><td class="g" id="cmpTrace">판정 트레이스: 동일점포 성장 vs 권역 기준선, 보조 신호 충족 수</td></tr>
       <tr><td>시점 조회 (as-of)</td><td class="b">불가</td><td class="m">문서 작성 시점에 묶임</td><td class="g">링크 유효기간(SCD2)으로 임의 시점 경쟁 구도 복원</td></tr>
       <tr><td>규모 보정</td><td class="b">없음</td><td class="b">없음</td><td class="g">공유 고객을 비율이 아닌 기대 대비 lift로 비교</td></tr>
@@ -479,9 +480,9 @@ const RULES = {
 const pill = r => `<span class="pill${r === 'INSUFFICIENT_DATA' ? ' ghost' : ''}" style="background:${RG[r].c}">${RG[r].k}</span>`;
 
 let J0 = 14, DEFM = '', SNAP, D, T, PER, MER, MIDX, AREA, AIDX, CAT, CIDX, BR, BIDX, ACS, ACSK, MPS, MPSK, COMP, SYN, SHP, SHR, SHT, compBy, synBy;
-const S = {t: 12, playing: true, speed: 1900, view: 'flow', selAcs: 'A_OVER|CAFE', selNode: null,
+const S = {t: 12, playing: true, speed: 1900, view: 'flow', selAcs: 'GANGNAM|CAFE', selNode: null,
   master: [], alerts: [], audit: [], pending: [], notified: new Set(), seq: 1, focus: null, hist: [],
-  exMode: 'ego', exArea: 'A_OVER', exSel: null, prevRegime: new Map()};
+  exMode: 'ego', exArea: 'GANGNAM', exSel: null, prevRegime: new Map()};
 
 const rows = c => { const ks = Object.keys(c), n = c[ks[0]].length; return Array.from({length: n}, (_, i) => Object.fromEntries(ks.map(k => [k, c[k][i]]))); };
 const monthEnd = p => { const [y, m] = p.split('-').map(Number); const d = new Date(Date.UTC(y, m, 0)).getUTCDate(); return `${p}-${String(d).padStart(2, '0')}`; };
@@ -490,6 +491,15 @@ const acsAt = (area, cat, t = S.t) => ACS[ACSK.get(`${area}|${cat}|${t}`)];
 const mpsAt = (m, t = S.t) => MPS[MPSK.get(`${m}|${t}`)];
 const catName = c => c?.startsWith('MID:') ? c.slice(4) + ' (롤업)' : (CAT[CIDX.get(c)]?.category_minor ?? c);
 const areaName = a => AREA[AIDX.get(a)]?.area_name ?? a;
+// 'GANGNAM__CAFE__2026-12' → '강남역 × 카페'
+const snapSub = id => { const [ar, c] = id.split('__'); return c ? `${areaName(ar)} × ${catName(c)}` : id; };
+const alertLabel = al => al.ttype === 'AreaCategorySnapshot' ? snapSub(al.target) : al.ttype === 'Merchant' ? `${al.target} (${areaName(MER[MIDX.get(al.target)]?.area_id)})` : al.target;
+// 질문에서 상권 찾기: 이름(강남역, '강남'처럼 끝의 역·동·길 생략 포함) 또는 ID
+function findArea(q) {
+  for (const a of AREA) for (const w of [a.area_name, a.area_name.replace(/(역|동|길)$/, '')]) if (w.length >= 2 && q.includes(w)) return {area_id: a.area_id, w: a.area_name};
+  const m = q.match(/\b([A-Z][A-Z0-9_]{2,})\b/i);
+  return m && AIDX.has(m[1].toUpperCase()) ? {area_id: m[1].toUpperCase(), w: m[1].toUpperCase()} : null;
+}
 const shareT = t => { let best = null; for (const k of SHT) if (k <= t) best = k; return best; };
 
 async function load() {
@@ -520,8 +530,8 @@ function index() {
   S.master = D.links.master.map(r => ({...r}));
   S.alerts = D.alerts.map(a => ({...a, status: 'NEW'}));
   J0 = PER.length > D.meta.config.MIN_HISTORY_MONTHS - 1 ? D.meta.config.MIN_HISTORY_MONTHS - 1 : 0;
-  // 기본 초점: 마지막 달 A_OVER 카페 중 위험 점포, 상대 매출이 가장 낮은 곳
-  const last = MPS.filter(r => r.t === T - 1 && MER[r.m].area_id === 'A_OVER' && MER[r.m].category_id === 'CAFE' && r.relative_sales_ratio != null)
+  // 기본 초점: 마지막 달 강남역(GANGNAM) 카페 중 위험 점포, 상대 매출이 가장 낮은 곳
+  const last = MPS.filter(r => r.t === T - 1 && MER[r.m].area_id === 'GANGNAM' && MER[r.m].category_id === 'CAFE' && r.relative_sales_ratio != null)
     .sort((a, b) => (b.risk_level === 'high_risk') - (a.risk_level === 'high_risk') || a.relative_sales_ratio - b.relative_sales_ratio);
   DEFM = MER[(last[0] ?? MPS[0]).m].merchant_id;
   S.focus = S.focus ?? 'M:' + DEFM;
@@ -626,10 +636,10 @@ function streamEvents(prev, t) {
       if (a.t !== k || a.category_level !== 'minor') continue;
       const p = acsAt(a.area_id, a.category_id, k - 1);
       if (p && p.market_regime !== a.market_regime && a.market_regime !== 'INSUFFICIENT_DATA')
-        log('regime', `국면 변경 ${a.area_id} × ${a.category_id}: ${RG[p.market_regime].k} → ${RG[a.market_regime].k}`, RG[a.market_regime].c);
+        log('regime', `국면 변경 ${areaName(a.area_id)} × ${catName(a.category_id)}: ${RG[p.market_regime].k} → ${RG[a.market_regime].k}`, RG[a.market_regime].c);
     }
     for (const al of S.alerts.filter(x => x.t === k && x.rule !== 'Identify_Agglomeration_Anchor'))
-      log('alert', `규칙 발동 ${RULES[al.rule]} · ${al.target}`, al.sev === 'warning' ? 'var(--rose)' : 'var(--amber)');
+      log('alert', `규칙 발동 ${RULES[al.rule]} · ${alertLabel(al)}`, al.sev === 'warning' ? 'var(--rose)' : 'var(--amber)');
   }
 }
 function play(on) {
@@ -745,7 +755,7 @@ function renderBoard() {
   const t = S.t;
   let h = `<thead><tr><th>상권</th>${BOARD_COLS.map(c => `<th>${esc(catName(c).replace(' (롤업)', ' 롤업'))}</th>`).join('')}</tr></thead><tbody>`;
   for (const ar of AREA) {
-    h += `<tr><th title="${esc(ar.area_name)}"><span class="mono">${esc(ar.area_id)}</span></th>`;
+    h += `<tr><th title="${esc(ar.area_id)}">${esc(ar.area_name)}<span class="mono aid">${esc(ar.area_id)}</span></th>`;
     for (const c of BOARD_COLS) {
       const a = acsAt(ar.area_id, c, t);
       if (!a) { h += '<td></td>'; continue; }
@@ -815,7 +825,7 @@ function nodeInfo(key) {
   if (p === 'A') return {type: 'TradeArea', id, label: areaName(id), sub: id, fill: TYPEC.TradeArea, r: 18, shape: 'sq'};
   if (p === 'C') return {type: 'Category', id, label: catName(id), sub: id, fill: CATC[id] ?? TYPEC.Category, r: 16, shape: 'hex'};
   if (p === 'B') { const b = BR[BIDX.get(id)]; return {type: 'Brand', id, label: b?.brand_name ?? id, sub: id, fill: TYPEC.Brand, r: 14, shape: 'dia'}; }
-  if (p === 'S') { const a = ACS[SNAP.get(id)]; return {type: 'AreaCategorySnapshot', id, label: `${RG[a?.market_regime ?? 'INSUFFICIENT_DATA'].k}`, sub: id.replace(/__\d{4}-\d\d$/, ''), fill: a ? RG[a.market_regime].c.replace('var(--none)', '#cbd5e1') : '#cbd5e1', r: 15, shape: 'sq'}; }
+  if (p === 'S') { const a = ACS[SNAP.get(id)]; return {type: 'AreaCategorySnapshot', id, label: `${RG[a?.market_regime ?? 'INSUFFICIENT_DATA'].k}`, sub: snapSub(id), fill: a ? RG[a.market_regime].c.replace('var(--none)', '#cbd5e1') : '#cbd5e1', r: 15, shape: 'sq'}; }
   if (p === 'P') return {type: 'MerchantPeriodSnapshot', id, label: `${id.split('__')[1]} 스냅샷`, sub: id.split('__')[0], fill: TYPEC.MerchantPeriodSnapshot, r: 10, shape: 'sq'};
   if (p === 'L') { const al = S.alerts.find(x => x.id === id); return {type: 'Alert', id, label: RULES[al.rule].slice(4, 14), sub: id, fill: TYPEC.Alert, r: 11, shape: 'dia'}; }
   return {type: '?', id, label: id, fill: '#888', r: 10};
@@ -914,7 +924,7 @@ function renderExplorer() {
   const counts = {Merchant: MER.filter((m, i) => mpsAt(i)).length, TradeArea: AREA.length, Category: CAT.length, Brand: BR.length, MerchantPeriodSnapshot: D.flow[S.t].obj.mps, AreaCategorySnapshot: D.flow[S.t].obj.acs};
   const f = D.flow[S.t];
   const links = [['COMPETES_WITH', f.obj.competes], ['SYNERGIZES_WITH', f.obj.synergizes], ['SHARES_CUSTOMERS_WITH', f.obj.shares], ['COMPLEMENTARY_TO', S.master.filter(r => r.rel === 'COMPLEMENTARY').length], ['LOCATED_IN', counts.Merchant], ['BELONGS_TO_CATEGORY', counts.Merchant], ['OPERATES_UNDER', counts.Merchant], ['IN_MARKET_STATE', counts.MerchantPeriodSnapshot], ['HAS_MARKET_STATE', counts.AreaCategorySnapshot]];
-  const quick = [['M:' + DEFM, DEFM + ' 과밀 카페'], ['S:A_SHIFT__CAFE__' + PER[S.t], 'A_SHIFT × 카페 (국면 전환)'], ['S:A_OVER__CAFE__' + PER[S.t], 'A_OVER × 카페 스냅샷'], ['C:BAKERY', '업종: 제과점'], ['B:BR_MEGA', '브랜드: 메가샷'], ['A:A_AGG', '상권: 먹자골목']];
+  const quick = [['M:' + DEFM, DEFM + ' 과밀 카페'], ['S:SEONGSU__CAFE__' + PER[S.t], '성수동 × 카페 (국면 전환)'], ['S:GANGNAM__CAFE__' + PER[S.t], '강남역 × 카페 스냅샷'], ['C:BAKERY', '업종: 제과점'], ['B:BR_MEGA', '브랜드: 메가샷'], ['A:YEONNAM', '상권: 연남동']];
   $('#exLeft').innerHTML = `<h4>바로가기</h4><div class="tl">${quick.map(([k, l]) => `<button data-go="${esc(k)}">${esc(l)}</button>`).join('')}</div>
    <h4>객체 유형 · ${PER[S.t]}</h4><div class="tl">${Object.entries(counts).map(([k, v]) => `<button data-type="${k}"><span>${k}</span><b>${fmt(v)}</b></button>`).join('')}</div>
    <h4>링크 유형</h4><div class="tl">${links.map(([k, v]) => `<button disabled><span class="mono" style="font-size:12px">${k}</span><b>${fmt(v)}</b></button>`).join('')}</div>
@@ -980,12 +990,12 @@ const GLOSS = [
   ['경쟁점, 경쟁 가게', 'COMPETES_WITH'], ['손님 겹치는, 고객 공유', 'SHARES_CUSTOMERS_WITH'], ['같이 가는, 보완 업종', 'COMPLEMENTARY_TO'], ['과열, 상태, 국면', 'AreaCategorySnapshot.market_regime'], ['자기잠식, 제살깎기', 'Detect_SameBrand_Cannibalization'], ['위험 가게', 'MerchantPeriodSnapshot.risk_level'], ['본사, 브랜드', 'Brand']
 ];
 const CATSYN = [[/빵집|베이커리|제과/, 'BAKERY'], [/디저트/, 'DESSERT'], [/한식|밥집|식당/, 'KOREAN'], [/편의점/, 'CONVENIENCE'], [/카페|커피/, 'CAFE']];
-const CHIPS = ['A_OVER 상권 카페는 지금 과열이야? 판정 근거도 보여줘', '__DEFM__ 가게 경쟁점이랑 손님 많이 겹치는 가게 알려줘', 'A_SHIFT 상권 카페는 지금 과열이야?', '빵집이랑 카페를 보완 업종으로 등록해줘', '메가샷 자기잠식 건, 본사에 경고 보내줘'];
+const CHIPS = ['강남역 카페는 지금 과열이야? 판정 근거도 보여줘', '__DEFM__ 가게 경쟁점이랑 손님 많이 겹치는 가게 알려줘', '성수동 카페는 지금 과열이야?', '신촌 편의점은 지금 어떤 상태야?', '빵집이랑 카페를 보완 업종으로 등록해줘', '메가샷 자기잠식 건, 본사에 경고 보내줘'];
 const callBlock = (fn, args, ret) => `<pre class="call">${esc(fn)}(${esc(Object.entries(args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', '))})\n→ ${esc(JSON.stringify(ret, null, 0).slice(0, 420))}</pre>`;
 function parseCats(q) { const out = []; let rest = q; for (const [re, c] of CATSYN) { const m = rest.match(re); if (m) { out.push({w: m[0], c, i: q.indexOf(m[0])}); rest = rest.replace(re, ''); } } return out.sort((a, b) => a.i - b.i); }
 function agent(q) {
   const t = S.t, per = PER[t], norm = [], steps = [];
-  const mm = q.match(/M\d{5}/), am = q.match(/\b([ABC]_[A-Z0-9]+)\b/i), cats = parseCats(q);
+  const mm = q.match(/M\d{5}/), am = findArea(q), cats = parseCats(q);
   const brand = BR.find(b => q.includes(b.brand_name));
   // 쓰기: 업종 관계 등록
   if (/등록|추가|반영/.test(q) && cats.length >= 2) {
@@ -1037,15 +1047,15 @@ function agent(q) {
       norm.push(['"과열"', 'market_regime = OVER_COMPETITION']);
       const xs = ACS.filter(a => a.t === t && a.market_regime === 'OVER_COMPETITION');
       steps.push(['searchObjects', {type: 'AreaCategorySnapshot', where: {market_regime: 'OVER_COMPETITION', period_key: per}}, xs.map(a => ({id: a.snapshot_id, conf: a.regime_confidence, streak: a.regime_streak}))]);
-      return {norm, steps, answer: xs.length ? `<p>${per} 과열경쟁 판정 ${xs.length}곳: ${xs.map(a => `<b>${esc(a.area_id)} × ${esc(catName(a.category_id))}</b> (신뢰도 ${fmt(a.regime_confidence, 2)}, ${a.regime_streak}개월 연속)`).join(', ')}. 경보 기준(신뢰도 0.5 이상, 2개월 연속)을 넘는 곳만 경보가 나갑니다.</p>` : `<p>${per}에는 과열경쟁 판정이 없습니다${t < 14 ? ' (아직 이력 축적 기간)' : ''}.</p>`};
+      return {norm, steps, answer: xs.length ? `<p>${per} 과열경쟁 판정 ${xs.length}곳: ${xs.map(a => `<b>${esc(areaName(a.area_id))} × ${esc(catName(a.category_id))}</b> (신뢰도 ${fmt(a.regime_confidence, 2)}, ${a.regime_streak}개월 연속)`).join(', ')}. 경보 기준(신뢰도 0.5 이상, 2개월 연속)을 넘는 곳만 경보가 나갑니다.</p>` : `<p>${per}에는 과열경쟁 판정이 없습니다${t < 14 ? ' (아직 이력 축적 기간)' : ''}.</p>`};
     }
-    const area = am[0].toUpperCase(), cat = cats[0]?.c ?? 'CAFE';
-    norm.push([`"${am[0]} 상권"`, `TradeArea(${area})`], [`"${cats[0]?.w ?? '카페(기본)'}"`, `Category(${cat})`]);
+    const area = am.area_id, cat = cats[0]?.c ?? 'CAFE';
+    norm.push([`"${am.w}"`, `TradeArea(${area})`], [`"${cats[0]?.w ?? '카페(기본)'}"`, `Category(${cat})`]);
     if (/과열|상태|국면/.test(q)) norm.push(['"과열 / 상태"', 'AreaCategorySnapshot.market_regime']);
     const a = acsAt(area, cat);
-    if (!a) return {norm, steps, answer: `<p>${esc(area)} 상권에는 ${esc(catName(cat))} 스냅샷이 없습니다.</p>`};
+    if (!a) return {norm, steps, answer: `<p>${esc(areaName(area))} 상권에는 ${esc(catName(cat))} 스냅샷이 없습니다.</p>`};
     steps.push(['getAreaCategorySnapshot', {area_id: area, category_id: cat, period_key: per}, {regime: a.market_regime, confidence: a.regime_confidence, streak: a.regime_streak, nearest: a.nearest_regime}]);
-    if (a.trace?.g0) return {norm, steps, answer: `<p>${per} 기준 <b>${esc(area)} × ${esc(catName(cat))}</b>는 판정 불가입니다. 사유: <span class="mono">${esc(a.trace.g0.join(', '))}</span>. ${a.trace.g0.includes('history_months') ? '전년 동기 비교에 필요한 15개월 이력이 아직 없습니다.' : '점포 표본이 적습니다. 상황판의 중분류 롤업을 확인하세요.'}</p>`};
+    if (a.trace?.g0) return {norm, steps, answer: `<p>${per} 기준 <b>${esc(areaName(area))} × ${esc(catName(cat))}</b>는 판정 불가입니다. 사유: <span class="mono">${esc(a.trace.g0.join(', '))}</span>. ${a.trace.g0.includes('history_months') ? '전년 동기 비교에 필요한 15개월 이력이 아직 없습니다.' : '점포 표본이 적습니다. 상황판의 중분류 롤업을 확인하세요.'}</p>`};
     const ev = a.trace.ev.OVER_COMPETITION;
     steps.push(['getRuleTrace', {snapshot_id: a.snapshot_id, regime: 'OVER_COMPETITION'}, {core: ev.u.map(c => [c[0], c[1], c[4]]), support: ev.s.map(c => [c[0], c[1], c[4]]), need: ev.need}]);
     const mem = MPS.filter(r => r.t === t && MER[r.m].area_id === area && MER[r.m].category_id === cat);
@@ -1053,7 +1063,7 @@ function agent(q) {
     steps.push(['getLinkedObjects', {object: a.snapshot_id, link: 'IN_MARKET_STATE', where: {risk_level: ['high_risk', 'watch']}}, {count: risky.length, of: mem.length}]);
     const ok = ev.s.filter(c => c[4]).length;
     const over = a.market_regime === 'OVER_COMPETITION';
-    return {norm, steps, focus: 'S:' + a.snapshot_id, answer: `<p>${per} 기준 <b>${esc(area)} × ${esc(catName(cat))}</b>는 ${pill(a.market_regime)}${a.regime_confidence != null ? ` (신뢰도 ${fmt(a.regime_confidence, 2)}, ${a.regime_streak}개월 연속)` : ''}입니다.</p>
+    return {norm, steps, focus: 'S:' + a.snapshot_id, answer: `<p>${per} 기준 <b>${esc(areaName(area))} × ${esc(catName(cat))}</b>는 ${pill(a.market_regime)}${a.regime_confidence != null ? ` (신뢰도 ${fmt(a.regime_confidence, 2)}, ${a.regime_streak}개월 연속)` : ''}입니다.</p>
       <p>근거: 동일점포 매출 성장 ${sgn(a.same_store_sales_growth_yoy)}%로 권역 기준선 ${sgn(a.base_same_store_growth)}%보다 <b>${sgn(a.ss_excess)}%p</b>. 과열 보조 신호 ${ok}/${ev.s.length}개 충족 (필요 ${ev.need}개)${over ? `: 고객 기반 ${sgn(a.customer_base_excess)}%p, 복수 점포 이용 ${sgn(a.multi_homing_excess)}%p — 손님은 늘지 않고 같은 손님을 여러 점포가 나눠 갖고 있습니다` : ''}.</p>
       <p>소속 점포 ${mem.length}곳 중 위험·주의 ${risky.length}곳.</p>`};
   }
@@ -1063,7 +1073,7 @@ function agent(q) {
     steps.push(['searchObjects', {type: 'MerchantPeriodSnapshot', where: {risk_level: ['high_risk', 'watch'], period_key: per}}, {count: xs.length}]);
     return {norm, steps, answer: `<p>${per} 위험·주의 점포 ${xs.length}곳${xs.length ? ': ' + xs.slice(0, 8).map(r => `<span class="mono">${esc(MER[r.m].merchant_id)}</span>(${r.risk_level === 'high_risk' ? '고위험' : '주의'})`).join(', ') : ''}. 개업 6개월 미만 점포는 평가하지 않습니다.</p>`};
   }
-  return {norm, steps, answer: `<p>질문을 온톨로지 객체로 정규화하지 못했습니다. 상권 ID(A_OVER 등), 가맹점 ID(${DEFM} 등), 업종 이름, 브랜드 이름 중 하나를 넣어 주세요.</p>`};
+  return {norm, steps, answer: `<p>질문을 온톨로지 객체로 정규화하지 못했습니다. 상권 이름(강남역, 성수동 등), 가맹점 ID(${DEFM} 등), 업종 이름, 브랜드 이름 중 하나를 넣어 주세요.</p>`};
 }
 function paintHitl(el, a) {
   el.className = 'hitl' + (a.status === 'APPROVED' ? ' done' : a.status === 'REJECTED' ? ' rej' : '');
@@ -1102,7 +1112,7 @@ function renderSchema() {
   const ac = [['Flag_OverCompetition_Zone', '규칙 5.1', '경보 + 소속 점포 위험 등급'], ['Detect_SameBrand_Cannibalization', '규칙 5.2', '경보 + 증거 수준'], ['Identify_Agglomeration_Anchor', '규칙 5.3', '앵커 후보'], ['Discover_Category_Relation', '규칙 5.4', '마스터 갱신 후보'], ...Object.entries(ACTIONS).map(([k, v]) => [k, '쓰기 액션', v.write + ' · 에이전트 호출 시 승인 필요'])];
   $('#tAct').innerHTML = `<tr><th>이름</th><th>종류</th><th>효과</th></tr>` + ac.map(r => `<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${esc(r[2])}</td></tr>`).join('');
   const c = D.meta.config;
-  const ex = ACS[ACSK.get(`A_OVER|CAFE|${T - 1}`)];
+  const ex = ACS[ACSK.get(`GANGNAM|CAFE|${T - 1}`)];
   if (ex?.trace?.ev) $('#cmpTrace').textContent = `판정 트레이스: 동일점포 성장 ${sgn(ex.same_store_sales_growth_yoy)}% vs 권역 ${sgn(ex.base_same_store_growth)}%, 보조 신호 ${ex.trace.ev.OVER_COMPETITION.s.filter(x => x[4]).length}/${ex.trace.ev.OVER_COMPETITION.s.length}`;
   $('#tree').innerHTML = [['G0', 'INSUFFICIENT_DATA', `점포 < ${c.MIN_STORES}, 동일점포 < ${c.MIN_SAME_STORES}, 이력 < ${c.MIN_HISTORY_MONTHS}개월, 기준선 없음 중 하나`],
     ['G1', 'OVER_COMPETITION', `(순증 > 0 또는 밀도 상위 ${Math.round((1 - c.DENSITY_HIGH_PCTL) * 100)}%) AND ss_excess ≤ ${c.SS_DECLINE_TH} AND 보조 신호 5개 중 ${c.OVER_MIN_SUPPORT_WITH_CUSTOMER}개 (고객 데이터 없으면 3개 중 ${c.OVER_MIN_SUPPORT_SIGNALS}개)`],
@@ -1110,7 +1120,7 @@ function renderSchema() {
     ['G3', 'AGGLOMERATION_SYNERGY', '순증 > 0 AND ss_excess ≥ 0 AND demand_excess > 0 AND closure_excess ≤ 0 AND customer_base_excess > 0'],
     ['G4', 'SATURATED_STAGNANT', `순증 ≤ 0 AND ${c.SS_DECLINE_TH} < ss_excess < 0 AND (유동인구·수요·고객 기반 중 하나 정체)`],
     ['G5', 'TRANSITIONAL', '위 어느 것도 아님. 가장 가까운 국면을 함께 기록']].map(([g, r, d]) => `<div><span class="mono">${g}</span><span>${RG[r] ? pill(r) : r}</span><p>${esc(d)}</p></div>`).join('');
-  $('#arch').innerHTML = [['원천 데이터 (합성)', `scripts: src/generate_sample_data.py — 3개 권역, 상권 ${AREA.length}곳, 가맹점 ${MER.length}곳, ${T}개월(${PER[0]}~${PER[T - 1]}). 업종코드·고객·쌍 공유 고객 포함`], ['중간 집계', 'src/compute_metrics.py, src/customer_overlap.py — 생애주기, 동일점포, 권역 기준선, lift'], ['온톨로지 빌드·규칙', 'src/build_ontology.py — 객체 6종, 링크 13종, 규칙 4종'], ['내보내기', 'scripts/export_dashboard_data.py → dashboard/data.json (이 화면의 데이터)'], ['앱', '브라우저 메모리의 단일 상태를 네 화면이 공유. 액션은 이 상태를 바꾸고 감사 로그에 남김']].map(([h, d], i) => `<div class="step"><span class="no">${i + 1}</span><div><h4>${h}</h4><div class="bd mono" style="font-size:12px">${esc(d)}</div></div></div>`).join('');
+  $('#arch').innerHTML = [['원천 데이터 (합성)', `scripts: src/generate_sample_data.py — 서울 1개 권역, 상권 ${AREA.length}곳(실제 지명만 빌린 가상 데이터), 가맹점 ${MER.length}곳, ${T}개월(${PER[0]}~${PER[T - 1]}). 업종코드·고객·쌍 공유 고객 포함`], ['중간 집계', 'src/compute_metrics.py, src/customer_overlap.py — 생애주기, 동일점포, 권역 기준선, lift'], ['온톨로지 빌드·규칙', 'src/build_ontology.py — 객체 6종, 링크 13종, 규칙 4종'], ['내보내기', 'scripts/export_dashboard_data.py → dashboard/data.json (이 화면의 데이터)'], ['앱', '브라우저 메모리의 단일 상태를 네 화면이 공유. 액션은 이 상태를 바꾸고 감사 로그에 남김']].map(([h, d], i) => `<div class="step"><span class="no">${i + 1}</span><div><h4>${h}</h4><div class="bd mono" style="font-size:12px">${esc(d)}</div></div></div>`).join('');
 }
 
 /* ---------- 라우팅·이벤트 ---------- */
@@ -1151,12 +1161,12 @@ function bind() {
   svg.addEventListener('mouseleave', () => $('#tip').style.display = 'none');
   $('#mEgo').addEventListener('click', () => { S.exMode = 'ego'; renderExplorer(); });
   $('#mArea').addEventListener('click', () => { S.exMode = 'area'; renderExplorer(); });
-  $('#exArea').innerHTML = AREA.map(a => `<option value="${esc(a.area_id)}">${esc(a.area_id)} · ${esc(a.area_name)}</option>`).join('');
+  $('#exArea').innerHTML = AREA.map(a => `<option value="${esc(a.area_id)}">${esc(a.area_name)} (${esc(a.area_id)})</option>`).join('');
   $('#exArea').value = S.exArea;
   $('#exArea').addEventListener('change', e => { S.exArea = e.target.value; S.exSel = null; renderExplorer(); });
   ['#tgC', '#tgS', '#tgH'].forEach(s => $(s).addEventListener('change', renderAreaNet));
   $('#exBack').addEventListener('click', () => { const k = S.hist.pop(); if (k) { S.focus = k; renderExplorer(); } });
-  $('#exLeft').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.stopPropagation(); S.hist.push(S.focus); S.focus = g.dataset.go; S.exMode = 'ego'; renderExplorer(); } const ty = e.target.closest('[data-type]'); if (ty) { const map = {Merchant: 'M:M00068', TradeArea: 'A:A_OVER', Category: 'C:CAFE', Brand: 'B:BR_MEGA', MerchantPeriodSnapshot: `P:M00068__${PER[S.t]}`, AreaCategorySnapshot: `S:A_OVER__CAFE__${PER[S.t]}`}; focusOn(map[ty.dataset.type]); } }, true);
+  $('#exLeft').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.stopPropagation(); S.hist.push(S.focus); S.focus = g.dataset.go; S.exMode = 'ego'; renderExplorer(); } const ty = e.target.closest('[data-type]'); if (ty) { const map = {Merchant: 'M:' + DEFM, TradeArea: 'A:GANGNAM', Category: 'C:CAFE', Brand: 'B:BR_MEGA', MerchantPeriodSnapshot: `P:${DEFM}__${PER[S.t]}`, AreaCategorySnapshot: `S:GANGNAM__CAFE__${PER[S.t]}`}; focusOn(map[ty.dataset.type]); } }, true);
   const ro = new ResizeObserver(() => { if (S.view === 'explorer') (S.exMode === 'ego' ? renderEgo : renderAreaNet)(); }); ro.observe($('#canvas'));
   $('#chips').innerHTML = CHIPS.map(c => `<button type="button">${esc(c)}</button>`).join('');
   $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });

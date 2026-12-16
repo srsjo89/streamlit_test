@@ -1,25 +1,26 @@
 """목업 데이터 생성기 (설계서 v1.2 §2 스키마).
 
-시나리오 (기본 데이터셋, 2023-12 ~ 2026-11, 36개월, 3개 권역 25개 상권):
-  권역 R1
-  - A_AGG   : 카페·한식 집적 시너지 (수요·고유 고객 성장 + 다수 진입, 잠식 없음)
-  - A_OVER  : 카페 과열경쟁 (고유 고객 정체 + 다수 진입, 같은 고객을 나눠 가짐, 객단가 하락, 폐업 증가)
-  - A_SAT   : 카페·한식·편의점 포화 정체 (진입 정지, 완만한 위축, 유동인구 감소)
-  - A_EMG   : 카페·한식 성장/공급부족 (저밀도, 수요 급성장). 디저트·베이커리는 표본 부족 → 롤업
-  - A_SHIFT : 국면 전환. 2025-06(t=18)까지 카페 집적, 이후 고객 성장이 멈추고 진입이 이어져 과열
-  - A_DES   : 디저트 과열경쟁
-  - A_N01~10: 중립 상권 (권역 기준선). A_N01 동일 브랜드 자기잠식, A_N08~10 은 디저트·베이커리 소수
-  권역 R2
-  - B_OVER  : 한식 과열경쟁 / B_AGG : 한식·카페·베이커리 집적 / B_SAT : 편의점 포화 / B_EMG : 편의점 성장
-  - B_N01~04: 중립 상권. B_N02 편의점 자기잠식(약한 잠식)
-  권역 R3
-  - C_N01~02: 비교 상권이 둘뿐이라 전국 area_type 기준선으로 폴백
+시나리오 (기본 데이터셋, 2023-12 ~ 2026-11, 36개월, 서울 권역 하나에 상권 10곳):
+  기준선은 같은 권역의 나머지 9개 상권 합산(자기 상권 제외)이다.
+  상권 이름은 알아보기 쉽도록 실제 지명을 빌렸을 뿐, 수치는 모두 합성이며 실제 상권 상황과 무관하다.
+  서북권
+  - YEONNAM (연남동)  : 카페·한식 집적 시너지 (수요·고유 고객 성장 + 다수 진입, 잠식 없음)
+  - SINCHON (신촌)    : 카페·한식·편의점 포화 정체 (진입 정지, 완만한 위축, 유동인구 감소)
+  - MAGOK   (마곡)    : 카페·한식·편의점 성장/공급부족 (저밀도, 수요 급성장). 디저트·베이커리는 표본 부족 → 롤업
+  - MANGWON (망원동)  : 중립 (권역 기준선). C900 점포 수동 보정(MANUAL → DESSERT) 사례
+  - HAPJEONG(합정)    : 중립. 메가샷 신규점의 동일 브랜드 자기잠식
+  동남권
+  - GANGNAM (강남역)  : 카페 과열경쟁 (고유 고객 정체 + 다수 진입, 같은 고객을 나눠 가짐, 객단가 하락, 폐업 증가)
+  - SEONGSU (성수동)  : 국면 전환. 2025-06(t=18)까지 카페 집적, 이후 고객 성장이 멈추고 진입이 이어져 과열
+  - GAROSU  (가로수길): 디저트 과열경쟁
+  - JAMSIL  (잠실)    : 중립
+  - MUNJEONG(문정)    : 중립. 편의점 브랜드 신규점의 자기잠식(약한 잠식)
 
 업종 (v1.2):
   - 마스터에 없는 '숨은 관계'를 고객 공유로만 드러나게 심어 둔다.
     CAFE–CONVENIENCE: 대체 (날을 바꿔 번갈아 이용), BAKERY–CAFE: 보완 (같은 날 동반 이용)
   - 상권마다 원천 업종코드가 모호한(C900) 점포를 하나 두어 UNMAPPED 처리를 확인한다.
-    A_N02 의 C900 점포는 수동 보정(MANUAL → DESSERT) 사례다.
+    MANGWON 의 C900 점포는 수동 보정(MANUAL → DESSERT) 사례다.
 
 매출 모델 (점포 i, 월 t):
   sales = base_i × (1+trend)^(t/12) × season(t) × ramp(tenure) × crowd(t) × cannibal_i(t) × noise × 영업일 비율
@@ -193,16 +194,13 @@ class CannibalEvent:
 
 
 def default_area_specs(seed: int = 7, months: int = DEFAULT_MONTHS) -> tuple[list[AreaSpec], list[CannibalEvent]]:
-    """기본 시나리오. 3개 권역, 25개 상권, 36개월.
+    """기본 시나리오. 서울 권역 하나, 상권 10곳, 36개월.
 
+    상권 이름은 알아보기 쉽도록 실제 지명을 빌렸을 뿐이며, 수치는 모두 합성 데이터다 (실제 상권 상황과 무관).
     판정에는 이력 15개월이 필요하므로 t=14(2025-02)부터 22개월 동안 국면이 나온다.
     """
     rng = np.random.default_rng(seed)
     last = months - 1
-    specs: list[AreaSpec] = []
-
-    def pos(i: int, region_lat: float) -> tuple[float, float]:
-        return region_lat + (i // 5) * 0.03, 127.00 + (i % 5) * 0.035
 
     def n(lo: int, hi: int) -> int:
         return int(rng.integers(lo, hi + 1))
@@ -220,114 +218,77 @@ def default_area_specs(seed: int = 7, months: int = DEFAULT_MONTHS) -> tuple[lis
         base.update(over)
         return base
 
-    # ---- 권역 R1 ---------------------------------------------------------------
-    r1 = []
-    r1.append(AreaSpec("A_AGG", "먹자골목 집적상권", "commercial_core", "R1", 0, 0, {
-        "CAFE": CatSpec(18, trend=0.08, elasticity=0.0, entries=every(4, 3),
-                        customer_trend=0.25, inflow_share=0.35, complement_boost=1.5),
-        "KOREAN": CatSpec(14, trend=0.07, elasticity=0.0, entries=every(6, 5), customer_trend=0.12,
-                          complement_boost=1.5),
-        **extras(DESSERT=CatSpec(6, trend=0.05, elasticity=0.3), BAKERY=CatSpec(6, trend=0.06, elasticity=0.0,
-                                                                               entries=[12, 26])),
-    }, pop_trend=0.05, spread_m=300.0))
-    r1.append(AreaSpec("A_OVER", "카페 과밀 상권", "commercial_core", "R1", 0, 0, {
-        "CAFE": CatSpec(16, trend=0.0, elasticity=1.0, entries=every(4, 2),
-                        closures=every(15, 3), ticket_trend=-0.06,
-                        customer_trend=0.0, vpc_trend=-0.08, inflow_share=0.18),
-        "KOREAN": CatSpec(8),
-        **extras(),
-    }, pop_trend=0.0))
-    r1.append(AreaSpec("A_SAT", "정체 오피스 상권", "office", "R1", 0, 0, {
-        "CAFE": CatSpec(13, trend=0.012, elasticity=0.5, customer_trend=-0.01, phase_t=17,
-                        phase={"trend": -0.025}),
-        "KOREAN": CatSpec(9, trend=-0.005, customer_trend=-0.01),
-        **extras(CONVENIENCE=CatSpec(7, trend=-0.005, customer_trend=-0.01)),
-    }, pop_trend=-0.03))
-    r1.append(AreaSpec("A_EMG", "신도시 성장 상권", "residential", "R1", 0, 0, {
-        "CAFE": CatSpec(5, trend=0.30, elasticity=0.0, entries=[16, 28], inflow_share=0.45),
-        "KOREAN": CatSpec(5, trend=0.22, elasticity=0.0, entries=[20]),
-        **extras(small=True, DESSERT=CatSpec(2, trend=0.15)),
-    }, pop_trend=0.08))
-    # 국면 전환: 초반 집적 → t=18 이후 고객 성장이 멈추고 진입이 이어지며 과열로 바뀐다
-    r1.append(AreaSpec("A_SHIFT", "역세권 신흥 상권", "transit", "R1", 0, 0, {
-        "CAFE": CatSpec(12, trend=0.10, elasticity=0.0, customer_trend=0.22, entries=every(3, 2),
-                        closures=every(27, 2), phase_t=18,
-                        phase={"trend": 0.0, "customer_trend": -0.02, "vpc_trend": -0.10, "elasticity": 1.1,
-                               "ticket_trend": -0.05}),
-        "KOREAN": CatSpec(9, trend=0.05),
-        **extras(),
-    }, pop_trend=0.03))
-    # 디저트 과열: 디저트 점포가 몰리고 고객은 그대로
-    r1.append(AreaSpec("A_DES", "디저트 거리", "commercial_core", "R1", 0, 0, {
-        "DESSERT": CatSpec(10, trend=0.0, elasticity=1.0, entries=every(5, 2), closures=every(18, 4),
-                           customer_trend=0.0, vpc_trend=-0.07, ticket_trend=-0.04),
-        "CAFE": CatSpec(9, trend=0.03, elasticity=0.5),
-        "BAKERY": CatSpec(7, trend=0.03),
-        "KOREAN": CatSpec(6),
-        "CONVENIENCE": CatSpec(5, trend=0.02),
-    }))
-    types = ["residential", "office", "mixed", "residential", "mixed",
-             "office", "residential", "mixed", "residential", "office"]
-    for k in range(10):
-        r1.append(AreaSpec(f"A_N{k + 1:02d}", f"중립 상권 {k + 1}", types[k], "R1", 0, 0, {
-            "CAFE": CatSpec(n(7, 12), trend=0.03, elasticity=0.5,
+    def neutral(area_id, name, area_type, region, lat, lon, **kw):
+        return AreaSpec(area_id, name, area_type, region, lat, lon, {
+            "CAFE": CatSpec(n(8, 12), trend=0.03, elasticity=0.5,
                             entries=sorted(rng.integers(2, last + 1, size=n(2, 4)).tolist()),
                             closures=sorted(rng.integers(2, last + 1, size=n(2, 4)).tolist())),
-            "KOREAN": CatSpec(n(6, 10), trend=0.03, entries=[n(2, last)], closures=[n(2, last)]),
-            **extras(small=k >= 7),
-        }, manual_unmapped=(k == 1)))
-    for i, sp in enumerate(r1):
-        sp.lat, sp.lon = pos(i, 37.50)
-    specs += r1
-
-    # ---- 권역 R2 ---------------------------------------------------------------
-    r2 = [
-        AreaSpec("B_OVER", "학원가 분식·한식", "residential", "R2", 0, 0, {
-            "KOREAN": CatSpec(14, trend=0.0, elasticity=1.0, entries=every(4, 2), closures=every(16, 3),
-                              customer_trend=0.0, vpc_trend=-0.08, ticket_trend=-0.05),
-            "CAFE": CatSpec(8, trend=0.03, elasticity=0.5),
+            "KOREAN": CatSpec(n(7, 10), trend=0.03, entries=[n(2, last)], closures=[n(2, last)]),
             **extras(),
-        }),
-        AreaSpec("B_AGG", "대학가 상권", "commercial_core", "R2", 0, 0, {
-            "KOREAN": CatSpec(12, trend=0.08, elasticity=0.0, entries=every(5, 3), customer_trend=0.20,
+        }, **kw)
+
+    # ---- 서울 권역 R1. 기준선은 같은 권역의 나머지 9개 상권 합산 (서북: 마포·서대문·강서) ----
+    specs = [
+        # 집적 시너지: 카페·한식이 함께 늘고 손님도 더 몰린다
+        AreaSpec("YEONNAM", "연남동", "commercial_core", "R1", 37.5627, 126.9236, {
+            "CAFE": CatSpec(18, trend=0.08, elasticity=0.0, entries=every(4, 3),
+                            customer_trend=0.25, inflow_share=0.35, complement_boost=1.5),
+            "KOREAN": CatSpec(14, trend=0.07, elasticity=0.0, entries=every(6, 5), customer_trend=0.12,
                               complement_boost=1.5),
-            "CAFE": CatSpec(10, trend=0.07, elasticity=0.0, entries=every(8, 4), customer_trend=0.15,
-                            complement_boost=1.5),
-            **extras(BAKERY=CatSpec(6, trend=0.08, elasticity=0.0, entries=[10, 22], customer_trend=0.15)),
+            **extras(DESSERT=CatSpec(6, trend=0.05, elasticity=0.3),
+                     BAKERY=CatSpec(6, trend=0.06, elasticity=0.0, entries=[12, 26])),
         }, pop_trend=0.05, spread_m=300.0),
-        AreaSpec("B_SAT", "노후 주거 상권", "residential", "R2", 0, 0, {
-            "CONVENIENCE": CatSpec(10, trend=0.01, elasticity=0.5, customer_trend=-0.015),
-            "KOREAN": CatSpec(8, trend=-0.005, customer_trend=-0.01),
-            "CAFE": CatSpec(7, trend=-0.005, customer_trend=-0.01),
-            **{k: v for k, v in extras().items() if k != "CONVENIENCE"},
+        # 포화 정체: 점포 수는 그대로, 손님이 조금씩 빠진다
+        AreaSpec("SINCHON", "신촌", "office", "R1", 37.5551, 126.9368, {
+            "CAFE": CatSpec(13, trend=0.012, elasticity=0.5, customer_trend=-0.01, phase_t=17,
+                            phase={"trend": -0.025}),
+            "KOREAN": CatSpec(9, trend=-0.005, customer_trend=-0.01),
+            **extras(CONVENIENCE=CatSpec(7, trend=-0.005, customer_trend=-0.01)),
         }, pop_trend=-0.03),
-        AreaSpec("B_EMG", "택지지구 상권", "residential", "R2", 0, 0, {
-            "CONVENIENCE": CatSpec(5, trend=0.28, elasticity=0.0, entries=[18], inflow_share=0.45),
-            "KOREAN": CatSpec(6, trend=0.20, elasticity=0.0, entries=[22]),
-            "CAFE": CatSpec(6, trend=0.18, elasticity=0.0),
+        # 성장: 신도시. 점포는 적은데 수요가 빠르게 는다
+        AreaSpec("MAGOK", "마곡", "residential", "R1", 37.5602, 126.8254, {
+            "CAFE": CatSpec(6, trend=0.30, elasticity=0.0, entries=[16, 28], inflow_share=0.45),
+            "KOREAN": CatSpec(6, trend=0.22, elasticity=0.0, entries=[20]),
+            "CONVENIENCE": CatSpec(5, trend=0.25, elasticity=0.0, entries=[18], inflow_share=0.45),
+            **{k: v for k, v in extras(small=True, DESSERT=CatSpec(2, trend=0.15), BAKERY=CatSpec(3, trend=0.12)).items() if k != "CONVENIENCE"},
         }, pop_trend=0.08),
+        neutral("MANGWON", "망원동", "residential", "R1", 37.5560, 126.9019, manual_unmapped=True),
+        neutral("HAPJEONG", "합정", "mixed", "R1", 37.5496, 126.9139),
     ]
-    for k in range(4):
-        r2.append(AreaSpec(f"B_N{k + 1:02d}", f"외곽 주거 상권 {k + 1}", ["residential", "mixed"][k % 2], "R2", 0, 0, {
-            "CAFE": CatSpec(n(7, 11), trend=0.03, elasticity=0.5, entries=[n(4, last)], closures=[n(4, last)]),
-            "KOREAN": CatSpec(n(6, 10), trend=0.03, entries=[n(4, last)]),
+    # ---- (동남: 강남·성동·송파) ---------------------------------------------------
+    specs += [
+        # 과열경쟁: 카페가 계속 들어오는데 손님은 그대로라 기존 점포 매출이 깎인다
+        AreaSpec("GANGNAM", "강남역", "commercial_core", "R1", 37.4979, 127.0276, {
+            "CAFE": CatSpec(16, trend=0.0, elasticity=1.0, entries=every(4, 2),
+                            closures=every(15, 3), ticket_trend=-0.06,
+                            customer_trend=0.0, vpc_trend=-0.08, inflow_share=0.18),
+            "KOREAN": CatSpec(9, trend=0.03),
             **extras(),
-        }))
-    for i, sp in enumerate(r2):
-        sp.lat, sp.lon = pos(i, 37.62)
-    specs += r2
-
-    # ---- 권역 R3: 비교 상권이 둘뿐 → 전국 area_type 기준선 폴백 ----------------
-    for k in range(2):
-        lat, lon = pos(k, 37.74)
-        specs.append(AreaSpec(f"C_N{k + 1:02d}", f"읍내 상권 {k + 1}", "mixed", "R3", lat, lon, {
-            "CAFE": CatSpec(n(6, 9), trend=0.02, elasticity=0.5, entries=[n(6, last)]),
-            "KOREAN": CatSpec(n(6, 9), trend=0.02),
-        }, n_unmapped=0))
-
+        }, pop_trend=0.0),
+        # 국면 전환: 초반 집적 → t=18 이후 손님 증가가 멈추고 진입이 이어지며 과열로 바뀐다
+        AreaSpec("SEONGSU", "성수동", "mixed", "R1", 37.5446, 127.0557, {
+            "CAFE": CatSpec(12, trend=0.10, elasticity=0.0, customer_trend=0.22, entries=every(3, 2),
+                            closures=every(27, 2), phase_t=18,
+                            phase={"trend": 0.0, "customer_trend": -0.02, "vpc_trend": -0.10, "elasticity": 1.1,
+                                   "ticket_trend": -0.05}),
+            "KOREAN": CatSpec(9, trend=0.05),
+            **extras(),
+        }, pop_trend=0.03),
+        # 디저트 과열: 디저트 점포가 몰리고 손님은 그대로
+        AreaSpec("GAROSU", "가로수길", "commercial_core", "R1", 37.5209, 127.0228, {
+            "DESSERT": CatSpec(10, trend=0.0, elasticity=1.0, entries=every(5, 2), closures=every(18, 4),
+                               customer_trend=0.0, vpc_trend=-0.07, ticket_trend=-0.04),
+            "CAFE": CatSpec(9, trend=0.03, elasticity=0.5),
+            "BAKERY": CatSpec(7, trend=0.03),
+            "KOREAN": CatSpec(7, trend=0.03),
+            "CONVENIENCE": CatSpec(5, trend=0.02),
+        }),
+        neutral("JAMSIL", "잠실", "residential", "R1", 37.5133, 127.1001),
+        neutral("MUNJEONG", "문정", "office", "R1", 37.4858, 127.1225),
+    ]
     cannibal = [
-        CannibalEvent("A_N01", "CAFE", "BR_MEGA", open_t=24, distance_m=120.0),
-        CannibalEvent("B_N02", "CONVENIENCE", "BR_CVS", open_t=26, distance_m=150.0, incumbent_factor=0.82),
+        CannibalEvent("HAPJEONG", "CAFE", "BR_MEGA", open_t=24, distance_m=120.0),
+        CannibalEvent("MUNJEONG", "CONVENIENCE", "BR_CVS", open_t=26, distance_m=150.0, incumbent_factor=0.82),
     ]
     return specs, cannibal
 
