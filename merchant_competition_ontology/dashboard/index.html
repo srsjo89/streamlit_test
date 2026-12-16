@@ -192,7 +192,7 @@ table.board{border-collapse:separate;border-spacing:3px;width:100%;min-width:560
 .tl button:hover,.tl button.on{background:var(--panel)}
 .tl button b{font:500 12px var(--mono);color:var(--mute)}
 .canvas{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
-.canvas svg{width:100%;height:100%;display:block}
+.canvas>svg{width:100%;height:100%;display:block}
 .ctool{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
 .seg button{border:0;background:none;padding:0 11px;min-height:34px;font-size:13px}
@@ -204,7 +204,26 @@ table.board{border-collapse:separate;border-spacing:3px;width:100%;min-width:560
 .gnode text.t2{fill:var(--mute);font-family:var(--mono);font-size:10px}
 .gedge{transition:opacity .4s}
 .gedge text{font:10px var(--mono);fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:3px}
-.glegend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:4px 6px;border-radius:6px}
+#lmap{position:absolute;inset:0;z-index:0}
+#lmap .leaflet-bottom.leaflet-right{margin-bottom:2px}
+.leaflet-container{background:light-dark(#e6ebf1,#080e1b);font:inherit}
+.bm-gu{fill:light-dark(#fbfcfd,#111a2e);fill-opacity:1;stroke:none}
+.bm-dong{stroke:light-dark(#e2e8f0,#1c2840);stroke-width:.8}
+.bm-guo{stroke:light-dark(#94a3b8,#40506e);stroke-width:1.4}
+.bm-river{stroke:light-dark(#b9d7ef,#183a5c);stroke-linecap:round;stroke-linejoin:round}
+.bm-gul span{display:inline-block;transform:translate(-50%,-50%);font-size:12px;color:var(--mute);white-space:nowrap;text-shadow:0 0 3px var(--panel)}
+.bm-gul.rv span{color:light-dark(#3b82b6,#6aa6d6);font-style:italic}
+.al span{display:inline-block;transform:translate(-50%,-100%);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px #0002}
+.al.on span{background:var(--violet);border-color:var(--violet);color:#fff}
+.far .bm-dong{display:none}
+.bm-dl span{display:none;transform:translate(-50%,-50%);font-size:11px;color:light-dark(#94a3b8,#5b6b88);white-space:nowrap}.near .bm-dl span{display:inline-block}.near .bm-gul:not(.rv) span{font-size:14px;opacity:.6}
+.far .al span{font-size:11px;padding:1px 7px}
+.e{fill:none;stroke-opacity:.6}.e-comp{stroke:var(--rose)}.e-can{stroke:#be123c;stroke-opacity:.9}.e-syn{stroke:var(--emerald)}.e-sh{stroke:var(--violet)}
+.e.dim{stroke-opacity:.12}.e.hot{stroke-opacity:.95}
+.mk{stroke:var(--panel)}.mk.r-hi{stroke:var(--rose)}.mk.r-w{stroke:var(--amber)}.mk.far{stroke-opacity:.4}
+.mk-ramp{stroke:var(--ink)}.mk-sel{stroke:var(--violet)}
+.mtip{font-size:12px;line-height:1.45;background:var(--side);color:#fff;border:0}.mtip::before{border-top-color:var(--side)!important}
+.glegend{z-index:2;right:56px;position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:4px 6px;border-radius:6px}
 .glegend i{display:inline-block;width:16px;height:3px;margin-right:4px;vertical-align:3px}
 .tip{position:absolute;pointer-events:none;background:var(--side);color:#fff;font-size:12px;padding:6px 8px;border-radius:6px;max-width:260px;z-index:3;display:none}
 .props{width:100%;border-collapse:collapse;font-size:12px}
@@ -365,7 +384,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
 
 <!-- 2. 탐색기 -->
 <section class="view" id="v-explorer">
-  <div class="vh"><h2>온톨로지 탐색기</h2><p>객체를 중심에 두고 링크를 따라 이웃을 펼칩니다. 다른 노드를 누르면 그 노드가 중심이 됩니다. 상권 네트워크에서는 한 상권의 가맹점 관계를 지도 위에 그립니다.</p></div>
+  <div class="vh"><h2>온톨로지 탐색기</h2><p>객체를 중심에 두고 링크를 따라 이웃을 펼칩니다. 다른 노드를 누르면 그 노드가 중심이 됩니다. 상권 네트워크에서는 서울 지도 위에 가맹점을 찍고 선택한 상권의 경쟁·시너지·고객 공유 관계를 선으로 그립니다. 끌어서 이동하고 휠이나 손가락으로 확대합니다.</p></div>
   <div class="ex">
     <div class="pane" id="exLeft"></div>
     <div class="canvas" id="canvas">
@@ -375,9 +394,11 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
         <label id="lbC" hidden><input type="checkbox" id="tgC" checked>경쟁</label>
         <label id="lbS" hidden><input type="checkbox" id="tgS">시너지</label>
         <label id="lbH" hidden><input type="checkbox" id="tgH">고객 공유 (lift ≥ 3)</label>
+        <button class="btn sm" id="exAll" hidden>서울 전체 보기</button>
         <button class="btn sm" id="exBack">이전 중심</button>
       </div>
       <svg id="gsvg" role="img" aria-label="온톨로지 관계 그래프"></svg>
+      <div id="lmap" hidden aria-label="상권 가맹점 지도"></div>
       <div class="glegend" id="glegend"></div>
       <div class="tip" id="tip"></div>
     </div>
@@ -896,30 +917,80 @@ function renderEgo() {
   gpos.clear(); pos.forEach((v, k) => gpos.set(k, v));
   $('#glegend').innerHTML = [['구조 링크', EC.st], ['경쟁 COMPETES_WITH', EC.comp], ['시너지 SYNERGIZES_WITH', EC.syn], ['고객 공유 SHARES_CUSTOMERS_WITH (점선)', EC.sh], ['관측 후보', EC.obs]].map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('') + `<span>테두리: <b style="color:var(--rose)">고위험</b>·<b style="color:var(--amber)">주의</b></span>`;
 }
+/* ---------- 상권 네트워크 지도 (Leaflet + 서울 경계 벡터 지도) ---------- */
+// 아티팩트는 외부 지도 타일을 못 불러오므로 구·동 경계와 한강(구 경계로 근사)을 직접 그린다.
+const MAP = {map: null, loading: null, net: null, labels: new Map(), area: null, river: []};
+function loadMap() {
+  if (MAP.loading) return MAP.loading;
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/leaflet.css'; document.head.append(css);
+  const js = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/leaflet.js'; s.onload = ok; s.onerror = () => no(new Error('leaflet.js')); document.head.append(s); });
+  const geo = fetch('geo/seoul.json').then(r => { if (!r.ok) throw new Error('geo ' + r.status); return r.json(); });
+  MAP.loading = Promise.all([js, geo]).then(([, g]) => initMap(g));
+  return MAP.loading;
+}
+function initMap(geo) {
+  const L = window.L, map = L.map('lmap', {zoomControl: false, minZoom: 10, maxZoom: 18, zoomSnap: .25, wheelPxPerZoomLevel: 90});
+  L.control.zoom({position: 'bottomright'}).addTo(map);
+  map.attributionControl.setPrefix(false).setPosition('bottomright').addAttribution('경계: 통계청·행정안전부 (southkorea/seoul-maps) · 한강은 구 경계로 근사 · 점포는 합성 데이터');
+  [['bm', 210], ['river', 220], ['bmo', 230], ['lab', 240], ['edges', 410], ['pts', 420], ['alab', 590]].forEach(([n, z]) => { map.createPane(n).style.zIndex = z; });
+  ['lab', 'bm', 'bmo', 'river'].forEach(n => map.getPane(n).style.pointerEvents = 'none');
+  const R = n => L.svg({pane: n, padding: .5});
+  const rb = R('bm'), ro = R('bmo'), rr = R('river');
+  geo.gu.forEach(g => L.polygon(g.r, {renderer: rb, className: 'bm-gu', interactive: false}).addTo(map));
+  geo.dong.forEach(d => L.polygon(d.r, {renderer: rb, className: 'bm-dong', interactive: false, fill: false}).addTo(map));
+  geo.gu.forEach(g => L.polygon(g.r, {renderer: ro, className: 'bm-guo', interactive: false, fill: false}).addTo(map));
+  MAP.river = geo.river.map(r => L.polyline(r, {renderer: rr, className: 'bm-river', interactive: false}).addTo(map));
+  geo.gu.forEach(g => L.marker(g.c, {pane: 'lab', interactive: false, keyboard: false, icon: L.divIcon({className: 'bm-gul', html: `<span>${esc(g.n)}</span>`, iconSize: null})}).addTo(map));
+  geo.dong.forEach(d => L.marker(d.c, {pane: 'lab', interactive: false, keyboard: false, icon: L.divIcon({className: 'bm-dl', html: `<span>${esc(d.n)}</span>`, iconSize: null})}).addTo(map));
+  L.marker([37.523, 126.965], {pane: 'lab', interactive: false, keyboard: false, icon: L.divIcon({className: 'bm-gul rv', html: '<span>한강</span>', iconSize: null})}).addTo(map);
+  // 상권 이름표: 누르면 그 상권으로 이동
+  for (const a of AREA) {
+    const mk = L.marker([a.lat + 430 / 111320, a.lon], {pane: 'alab', keyboard: true, title: a.area_name, icon: L.divIcon({className: 'al', html: `<span>${esc(a.area_name)}</span>`, iconSize: null})}).addTo(map);
+    mk.on('click', () => { S.exArea = a.area_id; S.exSel = null; renderExplorer(); });
+    MAP.labels.set(a.area_id, mk);
+  }
+  const rw = () => { const z = map.getZoom(), mpp = 40075016.686 * Math.cos(37.53 * Math.PI / 180) / 2 ** (z + 8); MAP.river.forEach(p => p.setStyle({weight: Math.max(4, 850 / mpp)})); map.getContainer().classList.toggle('far', z < 13); map.getContainer().classList.toggle('near', z >= 14.5); };
+  map.on('zoomend', rw);
+  MAP.net = L.layerGroup().addTo(map); MAP.re = L.svg({pane: 'edges'}); MAP.rp = L.svg({pane: 'pts'});
+  MAP.map = map;
+  map.setView([37.53, 126.98], 11); rw();
+}
+function areaBounds(id) {
+  const ms = MER.filter(m => m.area_id === id);
+  return window.L.latLngBounds(ms.map(m => [m.lat, m.lon])).pad(.15);
+}
 function renderAreaNet() {
-  const svg = $('#gsvg'), W = svg.clientWidth || 800, H = svg.clientHeight || 600, t = S.t;
-  const ms = MER.map((m, i) => ({m, i, s: mpsAt(i)})).filter(x => x.m.area_id === S.exArea && x.s);
-  if (!ms.length) { svg.innerHTML = ''; return; }
-  const la = ms.map(x => x.m.lat), lo = ms.map(x => x.m.lon), pad = 60;
-  const [la0, la1, lo0, lo1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)];
-  const sc = Math.min((W - 2 * pad) / ((lo1 - lo0) * 88 || 1), (H - 2 * pad - 40) / ((la1 - la0) * 111 || 1));
-  const P = x => [pad + (x.m.lon - lo0) * 88 * sc + (W - 2 * pad - (lo1 - lo0) * 88 * sc) / 2, H - pad - (x.m.lat - la0) * 111 * sc];
-  const inA = new Set(ms.map(x => x.i)), pos = new Map(ms.map(x => [x.i, P(x)]));
-  const maxS = Math.max(...ms.map(x => x.s.sales_r3m ?? 0));
-  let e = '';
-  const line = (a, b, c, w, dash) => { const [x1, y1] = pos.get(a), [x2, y2] = pos.get(b); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-opacity=".55" ${dash ? 'stroke-dasharray="5 4"' : ''}/>`; };
-  if ($('#tgC').checked) for (const x of ms) for (const l of competitors(x.i, t)) if (l.i === x.i && inA.has(l.other)) e += line(l.i, l.j, l.is_cannibal_candidate ? '#be123c' : EC.comp, l.is_cannibal_candidate ? 4 : .5 + 2.5 * l.competition_weight);
-  if ($('#tgS').checked) for (const x of ms) for (const l of synergies(x.i, t)) if (l.i === x.i && inA.has(l.other)) e += line(l.i, l.j, EC.syn, .5 + 2 * l.synergy_weight);
-  if ($('#tgH').checked) for (const x of ms) for (const s of sharesFor(x.i, t)) if (x.i < s.other && inA.has(s.other) && s.overlap_lift >= 300) e += line(x.i, s.other, EC.sh, Math.min(4, s.overlap_lift / 120), true);
-  const nodes = ms.map(x => { const [px, py] = pos.get(x.i), r = 5 + 10 * Math.sqrt((x.s.sales_r3m ?? 0) / maxS), rk = x.s.risk_level;
-    return `<g class="gnode" data-k="M:${esc(x.m.merchant_id)}" data-tip="${esc(x.m.merchant_name)}|${esc(x.m.merchant_id)}|${esc(rk)}|${x.s.relative_sales_ratio ?? ''}|${x.s.lifecycle_stage}" style="transform:translate(${px}px,${py}px)" tabindex="0" role="button" aria-label="${esc(x.m.merchant_name)}"><circle r="${r}" fill="${CATC[x.m.category_id]}" fill-opacity=".9" stroke="${rk === 'high_risk' ? 'var(--rose)' : rk === 'watch' ? 'var(--amber)' : 'var(--panel)'}" stroke-width="${rk === 'watch' || rk === 'high_risk' ? 3 : 1.5}"/>${x.s.lifecycle_stage === 'RAMP_UP' ? `<circle r="${r + 3}" fill="none" stroke="var(--ink)" stroke-dasharray="2 2"/>` : ''}${S.exSel === 'M:' + x.m.merchant_id ? `<circle r="${r + 6}" fill="none" stroke="var(--violet)" stroke-width="2"/>` : ''}</g>`; }).join('');
-  svg.innerHTML = e + nodes;
-  $('#glegend').innerHTML = Object.entries(CATC).map(([c, v]) => `<span><i style="background:${v};height:10px;width:10px;border-radius:50%"></i>${esc(catName(c))}</span>`).join('') + `<span><i style="background:#be123c"></i>자기잠식 후보</span><span>점선 원: 개업 6개월 미만 · 크기: 매출</span>`;
+  if (!MAP.map) { loadMap().then(renderAreaNet).catch(err => { $('#glegend').textContent = '지도를 불러오지 못했습니다: ' + err.message; }); return; }
+  const L = window.L, map = MAP.map, t = S.t;
+  map.invalidateSize({pan: false});
+  if (MAP.area !== S.exArea) { const b = areaBounds(S.exArea); map.flyToBounds(b, {duration: MAP.area ? .9 : 1.4, maxZoom: 15.75}); MAP.area = S.exArea; }
+  MAP.labels.forEach((mk, id) => mk.getElement()?.classList.toggle('on', id === S.exArea));
+  MAP.net.clearLayers();
+  const all = MER.map((m, i) => ({m, i, s: mpsAt(i)})).filter(x => x.s), ms = all.filter(x => x.m.area_id === S.exArea);
+  const inA = new Set(ms.map(x => x.i)), maxS = Math.max(...all.map(x => x.s.sales_r3m ?? 0)) || 1;
+  const sel = S.exSel?.startsWith('M:') ? MIDX.get(S.exSel.slice(2)) : null, selIn = sel != null && inA.has(sel);
+  const re = MAP.re, rp = MAP.rp;
+  const ll = i => [MER[i].lat, MER[i].lon];
+  const edge = (a, b, cls, w) => { const hot = selIn && (a === sel || b === sel); L.polyline([ll(a), ll(b)], {renderer: re, className: `e ${cls}${selIn ? (hot ? ' hot' : ' dim') : ''}`, weight: hot ? w + 1.5 : w, interactive: false, dashArray: cls === 'e-sh' ? '5 5' : null}).addTo(MAP.net); };
+  let ne = 0;
+  if ($('#tgC').checked) for (const x of ms) for (const l of competitors(x.i, t)) if (l.i === x.i && inA.has(l.other)) { edge(l.i, l.j, l.is_cannibal_candidate ? 'e-can' : 'e-comp', l.is_cannibal_candidate ? 5 : .6 + 2.6 * l.competition_weight); ne++; }
+  if ($('#tgS').checked) for (const x of ms) for (const l of synergies(x.i, t)) if (l.i === x.i && inA.has(l.other)) { edge(l.i, l.j, 'e-syn', .6 + 2.2 * l.synergy_weight); ne++; }
+  if ($('#tgH').checked) for (const x of ms) for (const s of sharesFor(x.i, t)) if (x.i < s.other && inA.has(s.other) && s.overlap_lift >= 300) { edge(x.i, s.other, 'e-sh', Math.min(4, s.overlap_lift / 120)); ne++; }
+  for (const x of all) {
+    const own = inA.has(x.i), r = (own ? 4 : 2.5) + (own ? 9 : 4) * Math.sqrt((x.s.sales_r3m ?? 0) / maxS), rk = x.s.risk_level, id = x.m.merchant_id;
+    const c = L.circleMarker([x.m.lat, x.m.lon], {renderer: rp, radius: r, fillColor: CATC[x.m.category_id] ?? '#64748b', fillOpacity: own ? .92 : .55, weight: own && (rk === 'high_risk' || rk === 'watch') ? 3 : 1, className: `mk${own ? '' : ' far'}${rk === 'high_risk' ? ' r-hi' : rk === 'watch' ? ' r-w' : ''}`}).addTo(MAP.net);
+    c.bindTooltip(`<b>${esc(x.m.merchant_name)}</b><br><span class="mono">${esc(id)}</span> · ${esc(catName(x.m.category_id))} · ${esc(x.s.lifecycle_stage)}<br>위험 ${esc(rk)} · 상대 매출 ${x.s.relative_sales_ratio != null ? (+x.s.relative_sales_ratio).toFixed(2) : '–'}`, {direction: 'top', offset: [0, -r], className: 'mtip'});
+    c.on('click', () => { S.exSel = 'M:' + id; if (!own) S.exArea = x.m.area_id; renderExplorer(); });
+    c.on('dblclick', e => { window.L.DomEvent.stop(e); focusOn('M:' + id); });
+    if (own && x.s.lifecycle_stage === 'RAMP_UP') L.circleMarker([x.m.lat, x.m.lon], {renderer: rp, radius: r + 3, fill: false, weight: 1.2, dashArray: '2 3', className: 'mk-ramp', interactive: false}).addTo(MAP.net);
+    if (sel === x.i) L.circleMarker([x.m.lat, x.m.lon], {renderer: rp, radius: r + 6, fill: false, weight: 2.5, className: 'mk-sel', interactive: false}).addTo(MAP.net);
+  }
+  $('#glegend').innerHTML = `<span><b>${esc(areaName(S.exArea))}</b> · 가맹점 ${ms.length}곳 · 관계 ${ne}개 · ${PER[t]}</span>` + Object.entries(CATC).map(([c, v]) => `<span><i style="background:${v};height:10px;width:10px;border-radius:50%"></i>${esc(catName(c))}</span>`).join('') + `<span><i style="background:var(--rose)"></i>경쟁</span><span><i style="background:#be123c;height:5px"></i>자기잠식 후보</span><span>테두리: <b style="color:var(--rose)">고위험</b>·<b style="color:var(--amber)">주의</b> · 점선 원: 개업 초기 · 크기: 매출</span>`;
 }
 function renderExplorer() {
   const ego = S.exMode === 'ego';
   $('#mEgo').classList.toggle('on', ego); $('#mArea').classList.toggle('on', !ego);
-  ['#exArea', '#lbC', '#lbS', '#lbH'].forEach(s => $(s).hidden = ego); $('#exBack').hidden = !ego;
+  ['#exArea', '#lbC', '#lbS', '#lbH', '#lmap', '#exAll'].forEach(s => $(s).hidden = ego); $('#exBack').hidden = !ego; $('#gsvg').style.display = ego ? '' : 'none'; $('#exArea').value = S.exArea;
   if (ego) renderEgo(); else renderAreaNet();
   const counts = {Merchant: MER.filter((m, i) => mpsAt(i)).length, TradeArea: AREA.length, Category: CAT.length, Brand: BR.length, MerchantPeriodSnapshot: D.flow[S.t].obj.mps, AreaCategorySnapshot: D.flow[S.t].obj.acs};
   const f = D.flow[S.t];
@@ -1165,6 +1236,7 @@ function bind() {
   $('#exArea').value = S.exArea;
   $('#exArea').addEventListener('change', e => { S.exArea = e.target.value; S.exSel = null; renderExplorer(); });
   ['#tgC', '#tgS', '#tgH'].forEach(s => $(s).addEventListener('change', renderAreaNet));
+  $('#exAll').addEventListener('click', () => { if (MAP.map) MAP.map.flyToBounds(window.L.latLngBounds(MER.map(m => [m.lat, m.lon])).pad(.08), {duration: 1}); });
   $('#exBack').addEventListener('click', () => { const k = S.hist.pop(); if (k) { S.focus = k; renderExplorer(); } });
   $('#exLeft').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.stopPropagation(); S.hist.push(S.focus); S.focus = g.dataset.go; S.exMode = 'ego'; renderExplorer(); } const ty = e.target.closest('[data-type]'); if (ty) { const map = {Merchant: 'M:' + DEFM, TradeArea: 'A:GANGNAM', Category: 'C:CAFE', Brand: 'B:BR_MEGA', MerchantPeriodSnapshot: `P:${DEFM}__${PER[S.t]}`, AreaCategorySnapshot: `S:GANGNAM__CAFE__${PER[S.t]}`}; focusOn(map[ty.dataset.type]); } }, true);
   const ro = new ResizeObserver(() => { if (S.view === 'explorer') (S.exMode === 'ego' ? renderEgo : renderAreaNet)(); }); ro.observe($('#canvas'));
