@@ -1,6 +1,7 @@
 """상황판(dashboard/index.html)이 읽는 dashboard/data.json 을 만든다.
 
-실행: python -m scripts.export_dashboard_data            (합성 데이터 생성부터 다시 수행)
+실행: python -m scripts.export_dashboard_data            (합성 데이터 생성부터 다시 수행, 표 파일 포함)
+      python -m scripts.export_dashboard_data --no-tables (data.json 만)
       python -m scripts.export_dashboard_data --seed 7
 결과 JSON 은 열 지향(columnar) 배열로 압축한다. 점포는 정수 인덱스로 참조한다.
 """
@@ -18,6 +19,7 @@ from src import config as C
 from src.build_ontology import build_ontology
 from src.compute_metrics import alive_at
 from src.generate_sample_data import generate_default
+from scripts.export_dashboard_tables import export_tables
 
 
 def _v(x, nd=2):
@@ -86,6 +88,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", default="dashboard/data.json")
+    ap.add_argument("--no-tables", action="store_true", help="데이터 뷰어용 표 파일(dashboard/tables/)을 만들지 않는다")
     args = ap.parse_args()
 
     raw_in = generate_default(seed=args.seed)
@@ -235,6 +238,11 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print(f"wrote {out} ({out.stat().st_size / 1e6:.2f} MB)")
+    if not args.no_tables:
+        tdir = out.parent / "tables"
+        man = export_tables(raw_in, onto, tdir)
+        size = sum(f.stat().st_size for f in tdir.rglob("*.json"))
+        print(f"wrote {tdir}/ ({len(man)} tables, {size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

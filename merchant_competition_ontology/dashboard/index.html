@@ -92,6 +92,48 @@ svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z
 .playing .wires path{stroke-dasharray:5 6;animation:flow 1.1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-11}}
 .ndetail{margin-top:10px;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+.ndetail .btns{margin-top:6px}
+.fnw{position:relative;z-index:1;display:grid}
+.fnw .fn{padding-right:38px}
+.fgrid{position:absolute;top:5px;right:5px;width:30px;height:30px;border:1px solid var(--line);border-radius:7px;background:var(--bg);display:grid;place-items:center;color:var(--mute);z-index:2;padding:0}
+.fgrid:hover{color:var(--violet);border-color:var(--violet)}
+.fgrid svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+/* data viewer */
+dialog.dv{max-width:none;width:min(1480px,calc(100vw - 24px));height:calc(100dvh - 24px);padding:0;display:none;flex-direction:column;overflow:hidden}
+dialog.dv[open]{display:flex}
+.dvh{display:flex;align-items:flex-start;gap:10px;padding:14px 16px 8px;border-bottom:1px solid var(--line)}
+.dvh h3{margin:0;font-size:18px;line-height:1.25}
+.dvh .src{font:13px var(--mono);color:var(--mute);overflow-wrap:anywhere}
+.dvh .grow{flex:1}
+.lay{font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap;margin-top:2px;color:#fff;background:var(--slate)}
+.lay.원천{background:#475569}.lay.중간{background:var(--sky)}.lay.객체{background:var(--emerald)}.lay.링크{background:var(--violet)}.lay.규칙{background:var(--rose)}
+.dvnote{margin:0;padding:6px 16px 0;font-size:13px;color:var(--mute)}
+.dvbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.dvbar select,.dvbar input[type=search]{border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 10px;font-size:16px;background:var(--bg)}
+.dvbar input[type=search]{flex:1 1 200px;min-width:160px}
+.dvmonth{display:inline-flex;align-items:center;gap:4px}
+.dvmonth button{min-width:38px}
+.dvbar label{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.dvbar .cnt{font-size:13px;color:var(--mute)}
+.dvgrid{flex:1;overflow:auto;background:var(--panel);position:relative;-webkit-overflow-scrolling:touch}
+.dvgrid table{border-collapse:separate;border-spacing:0;font:12.5px/1.35 var(--mono);min-width:100%}
+.dvgrid th,.dvgrid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 9px;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;background:var(--bg)}
+.dvgrid thead th{position:sticky;top:0;z-index:2;background:var(--panel);text-align:left;font-weight:600;cursor:pointer;user-select:none;vertical-align:bottom}
+.dvgrid thead th .ty{display:block;font-weight:400;font-size:10.5px;color:var(--mute)}
+.dvgrid thead th.s-asc::after{content:" ▲";color:var(--violet)}.dvgrid thead th.s-desc::after{content:" ▼";color:var(--violet)}
+.dvgrid th.rn,.dvgrid td.rn{position:sticky;left:0;z-index:1;background:var(--panel);color:var(--mute);text-align:right;min-width:52px;cursor:default}
+.dvgrid thead th.rn{z-index:3}
+.dvgrid td.c1,.dvgrid th.c1{position:sticky;left:52px;z-index:1;box-shadow:2px 0 0 var(--line)}
+.dvgrid thead th.c1{z-index:3}
+.dvgrid td.n{text-align:right}
+.dvgrid td.nul{color:var(--mute);text-align:center}
+.dvgrid td.b{color:var(--sky)}
+.dvgrid tbody tr:hover td{background:color-mix(in srgb,var(--violet) 6%,var(--bg))}
+.dvgrid tbody tr:hover td.rn{background:var(--panel)}
+.dvgrid a.idl{color:var(--violet);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.dvmsg{padding:40px 20px;text-align:center;color:var(--mute);font-size:14px}
+.dvfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;border-top:1px solid var(--line);font-size:13px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.dvfoot .btns{margin:0}
 /* board */
 .boardwrap{overflow-x:auto}
 table.board{border-collapse:separate;border-spacing:3px;width:100%;min-width:560px;font-size:13px}
@@ -250,6 +292,7 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
  .ag>.pane{max-height:none}
 }
 @media(max-width:860px){
+ dialog.dv{width:100vw;height:100dvh;border-radius:0;border:0;margin:0;max-height:none}
  nav{flex:1 1 100%}
  .clock{flex:1 1 100%;max-width:none;margin:0}
 }
@@ -390,6 +433,24 @@ dialog select,dialog input{border:1px solid var(--line);border-radius:8px;min-he
 </div>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<dialog id="dv" class="dv" aria-labelledby="dvTitle">
+  <div class="dvh">
+    <span class="lay" id="dvLay">원천</span>
+    <div class="grow"><h3 id="dvTitle">데이터</h3><div class="src" id="dvSrc"></div></div>
+    <button class="btn sm" id="dvClose" type="button" aria-label="데이터 보기 닫기">닫기</button>
+  </div>
+  <p class="dvnote" id="dvNote"></p>
+  <div class="dvbar">
+    <span class="dvmonth" id="dvMonthBox"><button class="btn sm" id="dvPrev" type="button" aria-label="이전 달">‹</button><select id="dvMonth" aria-label="기준월"></select><button class="btn sm" id="dvNext" type="button" aria-label="다음 달">›</button></span>
+    <label id="dvAllBox"><input type="checkbox" id="dvAll">전체 기간</label>
+    <label id="dvScopeBox"><input type="checkbox" id="dvScope"><span id="dvScopeLb">선택한 상권×업종만</span></label>
+    <input type="search" id="dvQ" placeholder="검색: ID, 이름, 값" aria-label="표 검색">
+    <span class="cnt" id="dvCount"></span>
+    <button class="btn sm" id="dvCsv" type="button">CSV 내려받기</button>
+  </div>
+  <div class="dvgrid" id="dvGrid"></div>
+  <div class="dvfoot"><span id="dvPage" class="mute"></span><div class="btns"><button class="btn sm" id="dvPgPrev" type="button">이전 200행</button><button class="btn sm" id="dvPgNext" type="button">다음 200행</button></div></div>
+</dialog>
 
 <script>
 {
@@ -614,8 +675,8 @@ const nodeVal = (n, t) => n.rule ? ruleCount(n.rule, t) : n.v(D.flow[t]);
 function buildFlow() {
   const heads = ['원천 데이터셋', '중간 집계 지표', '온톨로지 객체·링크', '규칙·액션 (이번 달 발동)'];
   $("#flowGrid").innerHTML = `<svg class="wires" id="wires"></svg>` + heads.map((h, c) => `<div class="fcol"><div class="colh">${h}</div>${FN.filter(n => n.c === c).map(n =>
-    `<button class="fn${n.rule ? ' rule' : ''}" id="fn-${n.id}" data-n="${n.id}"><span class="nm">${esc(n.nm)}</span><span class="lb">${esc(n.lb)}</span><span class="ct"><b></b><small></small></span></button>`).join('')}</div>`).join('');
-  $("#flowGrid").addEventListener('click', e => { const b = e.target.closest('.fn'); if (!b) return; S.selNode = S.selNode === b.dataset.n ? null : b.dataset.n; paintFlow(); });
+    `<div class="fnw"><button class="fn${n.rule ? ' rule' : ''}" id="fn-${n.id}" data-n="${n.id}"><span class="nm">${esc(n.nm)}</span><span class="lb">${esc(n.lb)}</span><span class="ct"><b></b><small></small></span></button><button class="fgrid" type="button" data-grid="${n.id}" aria-label="${esc(n.lb)} 데이터 보기" title="데이터 보기"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15"/></svg></button></div>`).join('')}</div>`).join('');
+  $("#flowGrid").addEventListener('click', e => { if (e.target.closest('[data-grid]')) return; const b = e.target.closest('.fn'); if (!b) return; S.selNode = S.selNode === b.dataset.n ? null : b.dataset.n; paintFlow(); });
   const ro = new ResizeObserver(drawWires); ro.observe($("#flowGrid"));
 }
 function drawWires() {
@@ -649,8 +710,8 @@ function paintFlow(pulse) {
   }
   drawWires();
   const n = FN.find(x => x.id === S.selNode);
-  $('#ndetail').innerHTML = n ? `<b class="mono">${esc(n.nm)}</b> · ${esc(n.d)} <span class="mute">위아래 계보 ${hl.nodes.size - 1}개 노드를 강조했습니다.</span>${nodeLineageValue(n)}`
-    : `<span class="mute">노드를 누르면 설명과 함께, 국면 보드에서 고른 상권×업종(${esc(S.selAcs.replace('|', ' × '))})이 그 노드에서 갖는 값을 보여줍니다.</span>`;
+  $('#ndetail').innerHTML = n ? `<b class="mono">${esc(n.nm)}</b> · ${esc(n.d)} <span class="mute">위아래 계보 ${hl.nodes.size - 1}개 노드를 강조했습니다.</span>${nodeLineageValue(n)}<div class="btns"><button class="btn sm pri" type="button" data-grid="${n.id}">${esc(n.lb)} 데이터 보기 (표)</button></div>`
+    : `<span class="mute">표 아이콘을 누르면 그 단계의 실제 데이터를 표로 봅니다. 노드를 누르면 설명과 함께, 국면 보드에서 고른 상권×업종(${esc(S.selAcs.replace('|', ' × '))})이 그 노드에서 갖는 값을 보여줍니다.</span>`;
   const f = D.flow[t];
   $('#flowNote').textContent = `${PER[t]} 적재분 · 원천 ${fmt(f.raw.metrics + f.raw.pair_overlap + f.raw.area_cat_customers + f.raw.area_metrics)}행 → 객체·링크 ${fmt(f.obj.mps + f.obj.acs + f.obj.competes + f.obj.synergizes + f.obj.shares)}건`;
 }
@@ -1104,10 +1165,174 @@ function bind() {
   $('#msgs').innerHTML = `<div class="msg bot"><div class="bubble"><p>상권·가맹점·업종 온톨로지에 연결된 에이전트입니다. 기준월은 왼쪽 시계를 따릅니다. 아래 추천 질문을 누르거나 직접 물어보세요.</p></div></div>`;
 }
 
+
+/* ---------- 데이터 뷰어: 흐름도 노드 → 실제 표 ---------- */
+const DV = {man: null, cache: new Map(), id: null, t: 0, rows: [], cols: [], sort: null, page: 0, all: false, scope: false, q: ''};
+const DV_PAGE = 200;
+const LIVE = {
+  r_aff: {title: '업종 관계 마스터', layer: '원천', source: 'raw_category_affinity', kind: 'live',
+    note: '전문가가 정한 업종 관계. AI 에이전트의 업종 관계 액션을 승인하면 이 표가 바로 바뀝니다.',
+    cols: [['source_category_id', 'str'], ['target_category_id', 'str'], ['relation_type', 'str'], ['affinity_score', 'num'], ['score_source', 'str']],
+    rows: () => S.master.map(r => [r.a, r.b, r.rel, r.score, r.src])},
+  o_cat: {title: '업종 보완 링크', layer: '링크', source: 'COMPLEMENTARY_TO', kind: 'live',
+    note: '마스터의 보완(COMPLEMENTARY) 관계에서 만든 업종 간 링크.',
+    cols: [['link_type', 'str'], ['source_id', 'str'], ['target_id', 'str'], ['affinity_score', 'num'], ['score_source', 'str']],
+    rows: () => S.master.filter(r => r.rel === 'COMPLEMENTARY').map(r => ['COMPLEMENTARY_TO', r.a, r.b, r.score, r.src])},
+};
+const ALERT_COLS = [['t', 'num'], ['period_key', 'str'], ['alert_id', 'str'], ['rule_id', 'str'], ['severity', 'str'], ['target_type', 'str'], ['target_id', 'str'], ['status', 'str'], ['details', 'str']];
+FN.filter(n => n.rule).forEach(n => LIVE[n.id] = {title: n.lb, layer: '규칙', source: n.nm, kind: 'alerts', cols: ALERT_COLS,
+  note: '규칙이 만든 경보. 기준월까지 누적된 경보를 보여 주며, 처리 상태는 승인·확인 액션에 따라 바뀝니다.',
+  rows: () => S.alerts.filter(a => n.rule.includes(a.rule)).map(a => [a.t, PER[a.t], a.id, a.rule, a.sev, a.ttype, a.target, a.status, JSON.stringify(a.d)])});
+
+async function dvJSON(path) {
+  if (!DV.cache.has(path)) DV.cache.set(path, fetch(path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  try { return await DV.cache.get(path); } catch (e) { DV.cache.delete(path); throw e; }
+}
+async function openViewer(id) {
+  const dlg = $('#dv');
+  DV.id = id; DV.t = S.t; DV.sort = null; DV.page = 0; DV.all = false; DV.scope = false; DV.q = '';
+  $('#dvQ').value = ''; $('#dvAll').checked = false; $('#dvScope').checked = false;
+  if (!dlg.open) dlg.showModal();
+  $('#dvGrid').innerHTML = '<div class="dvmsg">표를 불러오는 중…</div>';
+  if (!LIVE[id] && !DV.man) {
+    try { DV.man = await dvJSON('tables/manifest.json'); }
+    catch (e) { return dvFail('표 파일(tables/)을 찾지 못했습니다. 저장소에서 python -m scripts.export_dashboard_data 를 실행해 만들어 주세요.'); }
+  }
+  const def = LIVE[id] ?? DV.man[id];
+  if (!def) return dvFail('이 노드에 연결된 표가 없습니다.');
+  DV.def = def;
+  const n = FN.find(x => x.id === id);
+  $('#dvLay').textContent = def.layer; $('#dvLay').className = 'lay ' + def.layer;
+  $('#dvTitle').textContent = def.title; $('#dvSrc').textContent = def.source + (n ? ` · ${n.d}` : '');
+  $('#dvNote').textContent = def.note ?? ''; $('#dvNote').hidden = !def.note;
+  $('#dvMonth').innerHTML = PER.map((p, i) => `<option value="${i}">${p}</option>`).join('');
+  await dvLoad();
+}
+function dvFail(msg) { $('#dvGrid').innerHTML = `<div class="dvmsg">${esc(msg)}</div>`; $('#dvCount').textContent = ''; $('#dvPage').textContent = ''; }
+async function dvLoad() {
+  const def = DV.def, id = DV.id, monthly = def.kind === 'monthly' || def.kind === 'scd' || def.kind === 'alerts';
+  $('#dvMonthBox').hidden = !monthly || (DV.all && !def.shard);
+  $('#dvAllBox').hidden = !(def.kind === 'monthly' && !def.shard) && def.kind !== 'scd' && def.kind !== 'alerts';
+  $('#dvMonth').value = DV.t;
+  let cols = def.cols, rows;
+  try {
+    if (def.kind === 'live' || def.kind === 'alerts') rows = def.rows();
+    else if (def.shard) {
+      const f = def.file ?? id, js = await dvJSON(`tables/${f}/${DV.t}.json`);
+      rows = js.rows; DV.total = js.total;
+    } else { rows = (await dvJSON(`tables/${def.file ?? id}.json`)).rows; DV.total = rows.length; }
+  } catch (e) {
+    if (def.shard && !def.per_month?.[DV.t]) return dvFail(`${PER[DV.t]}에는 이 표의 행이 없습니다.`);
+    return dvFail('표 파일을 불러오지 못했습니다. (' + e.message + ')');
+  }
+  const ci = name => cols.findIndex(c => c[0] === name);
+  // 기준월 거르기
+  if (def.kind === 'monthly' && !def.shard && !DV.all) { const k = ci('t'); rows = rows.filter(r => r[k] === DV.t); }
+  if (def.kind === 'scd' && !DV.all) {
+    const me = monthEnd(PER[DV.t]), a = ci('valid_from'), b = ci('valid_to');
+    rows = rows.filter(r => r[a] <= me && (r[b] == null || r[b] > me));
+  }
+  if (def.kind === 'alerts' && !DV.all) rows = rows.filter(r => r[0] <= DV.t);
+  // 보여 줄 열 고르기 (같은 파일을 쓰는 표)
+  // 보여 줄 열 고르기 (같은 파일을 쓰는 표). 내부 월 번호 t 는 period_key 가 있으면 숨긴다
+  let show = def.show ?? cols.map(c => c[0]);
+  if (show.includes('period_key')) show = show.filter(c => c !== 't');
+  if (show.length !== cols.length) { const idx = show.map(ci); rows = rows.map(r => idx.map(i => r[i])); cols = idx.map(i => cols[i]); }
+  DV.cols = cols; DV.base = rows;
+  // 선택한 상권×업종으로 거르기
+  const sc = dvScopeFn(cols);
+  $('#dvScopeBox').hidden = !sc;
+  $('#dvScopeLb').textContent = `선택한 상권×업종만 (${S.selAcs.replace('|', ' × ')})`;
+  dvApply();
+}
+function dvScopeFn(cols) {
+  const [area, cat] = S.selAcs.split('|');
+  const catOk = c => c === cat || (cat.startsWith('MID:') && CAT[CIDX.get(c)]?.category_mid === cat.slice(4));
+  const ix = n => cols.findIndex(c => c[0] === n);
+  const mcols = ['merchant_id', 'merchant_id_i', 'merchant_id_j', 'merchant_id_a', 'merchant_id_b', 'source_id', 'target_id'].map(ix).filter(i => i >= 0);
+  const tt = ix('target_type'), ti = ix('target_id');
+  if (tt >= 0) return r => { const v = String(r[ti]), m = MER[MIDX.get(v)]; return m ? m.area_id === area && catOk(m.category_id) : v.startsWith(`${area}__${cat}__`); };
+  const ai = ['area_id', 'area_id_i'].map(ix).find(i => i >= 0), ki = ['category_id', 'category_id_i'].map(ix).find(i => i >= 0), kj = ix('category_id_j');
+  if (ai != null && ki != null) return r => r[ai] === area && (catOk(r[ki]) || (kj >= 0 && catOk(r[kj])));
+  if (mcols.length) return r => mcols.some(i => { const m = MER[MIDX.get(r[i])]; return m && m.area_id === area && catOk(m.category_id); });
+  if (ai != null) return r => r[ai] === area;
+  return null;
+}
+function dvApply() {
+  let rows = DV.base;
+  if (DV.scope) { const f = dvScopeFn(DV.cols); if (f) rows = rows.filter(f); }
+  if (DV.q) { const q = DV.q.toLowerCase(); rows = rows.filter(r => r.some(v => v != null && String(v).toLowerCase().includes(q))); }
+  if (DV.sort) {
+    const {i, dir} = DV.sort;
+    rows = rows.map((r, k) => [r, k]).sort((a, b) => { const x = a[0][i], y = b[0][i];
+      if (x == null && y == null) return a[1] - b[1]; if (x == null) return 1; if (y == null) return -1;
+      return (x < y ? -1 : x > y ? 1 : a[1] - b[1]) * (x === y ? 1 : dir); }).map(x => x[0]);
+  }
+  DV.rows = rows; DV.page = Math.min(DV.page, Math.max(0, Math.ceil(rows.length / DV_PAGE) - 1));
+  dvRender();
+}
+const DV_TY = {num: '숫자', str: '문자', bool: '참/거짓', date: '날짜'};
+function dvGo(col, v) {
+  if (v == null) return null;
+  if (/^(merchant_id(_[ijab])?|source_id|target_id)$/.test(col) && MIDX.has(v)) return 'M:' + v;
+  if (/^area_id(_i)?$/.test(col) && AIDX.has(v)) return 'A:' + v;
+  if (col === 'brand_id' && BIDX.has(v)) return 'B:' + v;
+  if (/^category_id(_[ij])?$|^source_category_id$|^target_category_id$/.test(col) && CIDX.has(v)) return 'C:' + v;
+  if ((col === 'snapshot_id' || col === 'area_category_snapshot_id' || col === 'target_id') && SNAP.has(v)) return 'S:' + v;
+  if (col === 'source_id' || col === 'target_id') { if (CIDX.has(v)) return 'C:' + v; if (BIDX.has(v)) return 'B:' + v; if (AIDX.has(v)) return 'A:' + v; }
+  return null;
+}
+function dvCell(v, ty, col) {
+  if (v == null || v === '') return '<td class="nul">–</td>';
+  if (ty === 'bool' || typeof v === 'boolean') return `<td class="b">${v ? 'TRUE' : 'FALSE'}</td>`;
+  if (typeof v === 'number') return `<td class="n">${Number.isInteger(v) && col !== 't' ? v.toLocaleString('ko-KR') : v}</td>`;
+  const s = String(v), go = dvGo(col, s);
+  return go ? `<td title="${esc(s)}"><a class="idl" data-go="${esc(go)}" title="탐색기에서 보기">${esc(s)}</a></td>` : `<td title="${esc(s)}">${esc(s)}</td>`;
+}
+function dvRender() {
+  const def = DV.def, cols = DV.cols, rows = DV.rows, p0 = DV.page * DV_PAGE, page = rows.slice(p0, p0 + DV_PAGE);
+  const head = `<tr><th class="rn">#</th>${cols.map(([c, ty], i) => `<th data-si="${i}" class="${i === 0 ? 'c1 ' : ''}${DV.sort?.i === i ? (DV.sort.dir > 0 ? 's-asc' : 's-desc') : ''}" title="${esc(c)} — 눌러서 정렬">${esc(c)}<span class="ty">${DV_TY[ty] ?? ty}</span></th>`).join('')}</tr>`;
+  const body = page.map((r, k) => `<tr><td class="rn">${(p0 + k + 1).toLocaleString('ko-KR')}</td>${r.map((v, i) => dvCell(v, cols[i][1], cols[i][0]).replace('<td', i === 0 ? '<td data-c1' : '<td')).join('')}</tr>`).join('')
+    .replaceAll('<td data-c1 class="', '<td class="c1 ').replaceAll('<td data-c1', '<td class="c1"');
+  $('#dvGrid').innerHTML = rows.length ? `<table><thead>${head}</thead><tbody>${body}</tbody></table>` : `<div class="dvmsg">조건에 맞는 행이 없습니다.</div>`;
+  const per = def.kind === 'live' || def.kind === 'static' ? '' : DV.all ? '전체 기간 · ' : def.kind === 'alerts' ? `${PER[DV.t]}까지 누적 · ` : `${PER[DV.t]} · `;
+  const capped = def.cap && DV.total > def.cap ? ` · 이 달 전체 ${DV.total.toLocaleString('ko-KR')}행 중 공유 고객 수 상위 ${def.cap.toLocaleString('ko-KR')}행 수록` : '';
+  $('#dvCount').textContent = `${per}${rows.length.toLocaleString('ko-KR')}행 × ${cols.length}열${DV.base.length !== rows.length ? ` (거르기 전 ${DV.base.length.toLocaleString('ko-KR')}행)` : ''}${capped}`;
+  const pages = Math.max(1, Math.ceil(rows.length / DV_PAGE));
+  $('#dvPage').textContent = rows.length ? `${(p0 + 1).toLocaleString('ko-KR')}–${Math.min(rows.length, p0 + DV_PAGE).toLocaleString('ko-KR')}행 (${DV.page + 1}/${pages}쪽) · 열 이름을 누르면 정렬, 파란 ID를 누르면 탐색기로 이동` : '';
+  $('#dvPgPrev').disabled = DV.page === 0; $('#dvPgNext').disabled = DV.page >= pages - 1;
+}
+function dvCsv() {
+  const q = v => v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
+  const txt = '﻿' + [DV.cols.map(c => c[0]), ...DV.rows].map(r => r.map(q).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type: 'text/csv;charset=utf-8'}));
+  a.download = `${DV.def.source}${DV.def.kind === 'live' || DV.def.kind === 'static' || DV.all ? '' : '_' + PER[DV.t]}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function bindViewer() {
+  document.addEventListener('click', e => { const g = e.target.closest('[data-grid]'); if (g) openViewer(g.dataset.grid); });
+  const dlg = $('#dv');
+  $('#dvClose').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target.closest('a.idl[data-go]')) dlg.close(); });
+  $('#dvMonth').addEventListener('change', e => { DV.t = +e.target.value; DV.page = 0; dvLoad(); });
+  $('#dvPrev').addEventListener('click', () => { if (DV.t > 0) { DV.t--; DV.page = 0; dvLoad(); } });
+  $('#dvNext').addEventListener('click', () => { if (DV.t < T - 1) { DV.t++; DV.page = 0; dvLoad(); } });
+  $('#dvAll').addEventListener('change', e => { DV.all = e.target.checked; DV.page = 0; dvLoad(); });
+  $('#dvScope').addEventListener('change', e => { DV.scope = e.target.checked; DV.page = 0; dvApply(); });
+  let qt = null;
+  $('#dvQ').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { DV.q = e.target.value.trim(); DV.page = 0; dvApply(); }, 200); });
+  $('#dvGrid').addEventListener('click', e => { const th = e.target.closest('th[data-si]'); if (!th) return; const i = +th.dataset.si;
+    DV.sort = DV.sort?.i === i ? (DV.sort.dir > 0 ? {i, dir: -1} : null) : {i, dir: 1}; dvApply(); });
+  $('#dvPgPrev').addEventListener('click', () => { DV.page--; dvRender(); $('#dvGrid').scrollTop = 0; });
+  $('#dvPgNext').addEventListener('click', () => { DV.page++; dvRender(); $('#dvGrid').scrollTop = 0; });
+  $('#dvCsv').addEventListener('click', dvCsv);
+}
+
 let rsz = null;
 window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (D) renderAll(false); }, 180); });
 load().then(d => {
-  D = d; index(); buildFlow(); renderLegend(); bind();
+  D = d; index(); buildFlow(); renderLegend(); bind(); bindViewer();
   $('#loading').remove();
   for (let k = 0; k <= S.t; k++) for (const a of ACS) if (a.t === k) S.prevRegime.set(`${a.area_id}|${a.category_id}`, a.market_regime);
   log('ingest', `파이프라인 시작: ${PER[0]}~${PER[S.t]} 적재분 로드 (합성 데이터, seed ${D.meta.seed})`, 'var(--slate)');
